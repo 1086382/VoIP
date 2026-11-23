@@ -265,17 +265,6 @@
     line-height: 0.5rem;
 }
 
-.font-preview {
-    font-size: 0.85em;
-    line-height: 1.2rem;
-    font-weight: inherit;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    display: block;
-    max-width: 100%;
-}
-
 .font-online {
     color: #777777;
     font-size: 0.8em;
@@ -424,13 +413,6 @@
     border-bottom: 1px solid var(--separator);
     display: flex;
     overflow: hidden;
-}
-
-.contact-text {
-    width: 100%;
-    min-width: 0;
-    height: 40px;
-    margin: auto 0;
 }
 
 .contact-time {

@@ -160,24 +160,12 @@
           aria-hidden="true"
           class="mx-2 my-auto"
         ></b-icon>
-        <div class="d-flex justify-content-between" style="width:100%">
-          <div class="contact-preview">
-            <div class="contact-text">
-              <h1 class="font-name" v-if="item.contact">
-                {{ item.contact.first_name }} {{ item.contact.last_name }}
-              </h1>
-              <h1 v-else class="font-name">{{ item._id }}</h1>
-              <p class="font-preview" v-if="item.message" :title="item.message">
-                {{ item.message }}
-              </p>
-              <p class="font-preview" v-else>
-                <span v-if="item.message_type == 'call'">
-                  <span v-if="item.type == 'send'"> Outbound </span>
-                  <span v-else> Inbound </span>
-                  Call
-                </span>
-              </p>
-            </div>
+        <div class="d-flex justify-content-between w-100" style="min-width: 0">
+          <div class="contact-preview align-items-center">
+            <h1 v-if="item.contact" class="font-name text-truncate lh-sm mb-0">
+              {{ item.contact.first_name }} {{ item.contact.last_name }}
+            </h1>
+            <h1 v-else class="font-name text-truncate lh-sm mb-0">{{ item._id }}</h1>
           </div>
 
           <div class="align-self-center text-end me-3">
