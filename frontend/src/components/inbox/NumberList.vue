@@ -269,6 +269,33 @@
                 </div>
               </div>
             </div>
+            <div class="mb-3">
+              <label :for="telnyxKeyInputId" class="form-label">Telnyx webhook signing public key</label>
+              <input
+                :id="telnyxKeyInputId"
+                v-model.trim="user.telnyx_public_key"
+                class="form-control"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                :aria-describedby="telnyxKeyInputId + '-help'"
+              />
+              <div :id="telnyxKeyInputId + '-help'" class="form-text">
+                Copy the public key from your Telnyx account to enable inbound SMS.
+              </div>
+              <button
+                v-if="user._id === activeProfile?._id && user.type === 'telnyx' && user.number"
+                type="button"
+                class="btn btn-secondary btn-sm mt-2"
+                :disabled="!user.telnyx_public_key || savingTelnyxSigningKey"
+                @click="saveTelnyxSigningKey"
+              >
+                Save signing key
+              </button>
+              <div v-if="telnyxSigningKeyError" role="status" class="text-danger mt-2">
+                Check the public key and try saving again.
+              </div>
+            </div>
             <div class="row mb-2">
               <div class="col-auto m-auto">
                 <button
@@ -486,6 +513,7 @@
 
 <script>
 import useVuelidate from '@vuelidate/core'
+import { useId } from 'vue';
 import ThemeButton from "@/components/ThemeButton.vue";
 import ProfileView from "@/components/setting/ProfileView.vue";
 import Contact from "@/components/setting/Contact.vue";
@@ -497,7 +525,7 @@ import { EventBus, listenToAppEvent } from "@/event-bus";
 import CustomAutocompleteSelect from "../CustomAutocompleteSelect.vue";
 
 export default {
-  setup() { return { v$: useVuelidate() } },
+  setup() { return { v$: useVuelidate(), telnyxKeyInputId: useId() } },
   components: {
     ProfileView,
     ThemeButton,
@@ -509,6 +537,7 @@ export default {
     return {
       user: {
         api_key: "",
+        telnyx_public_key: "",
         number: "",
         twilio_sid: "",
         twilio_token: "",
@@ -518,6 +547,8 @@ export default {
       query: "",
       listFilter: "all",
       isLoading: false,
+      savingTelnyxSigningKey: false,
+      telnyxSigningKeyError: false,
       contacts: [],
       activeChat: "",
       submitted: false,
@@ -730,14 +761,16 @@ export default {
       }
     },
     getSetting() {
+      this.telnyxSigningKeyError = false;
+      const profileId = this.activeProfile._id;
       var request = {
-        data: { user: this.userdata._id, setting: this.activeProfile._id },
+        data: { user: this.userdata._id, setting: profileId },
         url: "setting/get-setting"
       };
       this.$store
         .dispatch(post, request)
         .then(response => {
-          if (response && response.data) {
+          if (response?.data && this.activeProfile?._id === profileId) {
             this.user = response.data;
             this.hideShowDeleteIcon(response.data);
             this.user.twilio_number = response.data.number;
@@ -751,6 +784,24 @@ export default {
         .catch(e => {
           console.log(e);
         });
+    },
+    async saveTelnyxSigningKey() {
+      const profile = this.user;
+      this.telnyxSigningKeyError = false;
+      this.savingTelnyxSigningKey = true;
+      try {
+        const result = await this.$store.dispatch(post, {
+          url: "setting/telnyx-signing-key",
+          data: { setting: profile._id, telnyx_public_key: profile.telnyx_public_key }
+        });
+        if (result?.status) {
+          this.$swal.fire("Signing key saved", "", "success");
+        } else if (this.user === profile) {
+          this.telnyxSigningKeyError = true;
+        }
+      } finally {
+        this.savingTelnyxSigningKey = false;
+      }
     },
     deleteProfile() {
       this.$swal
@@ -781,6 +832,7 @@ export default {
                     text: "Profile deleted successfully!"
                   });
                   this.user.api_key = "";
+                  this.user.telnyx_public_key = "";
                   this.user.number = "";
                   this.user.twilio_sid = "";
                   this.user.twilio_token = "";
@@ -834,6 +886,7 @@ export default {
                   text: "Key deleted successfully!"
                 });
                 this.user.api_key = "";
+                this.user.telnyx_public_key = "";
                 this.user.number = "";
                 this.user.twilio_sid = "";
                 this.user.twilio_token = "";
@@ -854,7 +907,7 @@ export default {
         });
     },
     getNumbers(type) {
-      var settings = this.user;
+      const { telnyx_public_key, ...settings } = this.user;
       settings.type = type;
       var request = {
         data: settings,
@@ -881,6 +934,11 @@ export default {
         });
     },
     handleSubmit(e) {
+      if (this.user._id !== this.activeProfile?._id) return;
+      if (this.selected === "telnyx" && this.user.api_key && this.user.number && !this.user.telnyx_public_key) {
+        this.$swal.fire("Enter the Telnyx webhook signing public key", "", "warning");
+        return;
+      }
       this.submitted = true;
       this.v$.$touch();
       if (
@@ -924,6 +982,9 @@ export default {
           setting: this.activeProfile._id,
           profile: this.user.profile
         };
+        if (this.selected === "telnyx" && this.user.telnyx_public_key) {
+          sendData.telnyx_public_key = this.user.telnyx_public_key;
+        }
         this.isLoading = true;
         var request = {
           data: sendData,

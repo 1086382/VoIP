@@ -114,6 +114,7 @@ exports.deleteKey = async (req, res) => {
       }
     } catch (error) {}
     settingCheck.api_key = null;
+    settingCheck.telnyx_public_key = null;
     settingCheck.number = null;
     settingCheck.setting = null;
     settingCheck.sid = null;
@@ -147,9 +148,43 @@ exports.deleteKey = async (req, res) => {
     res.status(400).json({ status: "false", message: "Setting not deleted!" });
   }
 };
+function parseTelnyxSigningKey(value) {
+  if (typeof value !== "string") return null;
+  const key = value.trim();
+  if (key.length !== 44) return null;
+  const bytes = Buffer.from(key, "base64");
+  return bytes.length === 32 && bytes.toString("base64") === key ? key : null;
+}
+
+exports.saveTelnyxSigningKey = async (req, res) => {
+  const { setting, telnyx_public_key } = req.body ?? {};
+  const key = parseTelnyxSigningKey(telnyx_public_key);
+  if (!mongoose.isObjectIdOrHexString(setting) || !key) {
+    return res.status(400).json({ status: false, message: "Enter a valid Telnyx webhook signing public key." });
+  }
+
+  try {
+    const result = await Setting.updateOne(
+      { _id: setting, user: req.user.id, type: "telnyx", number: { $type: "string", $ne: "" } },
+      { $set: { telnyx_public_key: key } }
+    );
+    if (!result.matchedCount) {
+      return res.status(404).json({ status: false, message: "Telnyx profile not found." });
+    }
+    return res.json({ status: true, telnyx_public_key: key });
+  } catch (error) {
+    return res.status(500).json({ status: false, message: "Unable to save the Telnyx signing key." });
+  }
+};
+
 exports.create = async (req, res) => {
   try {
     if (req.body.type == "telnyx") {
+      const suppliedKey = req.body.telnyx_public_key !== undefined;
+      const signingKey = parseTelnyxSigningKey(req.body.telnyx_public_key);
+      if (suppliedKey && !signingKey) {
+        return res.status(400).json({ status: false, message: "Enter a valid Telnyx webhook signing public key." });
+      }
       let rules = {
         api_key: "required",
         number: "required",
@@ -183,7 +218,7 @@ exports.create = async (req, res) => {
               settingCheck.sid = req.body.sid;
               settingCheck.profile = req.body.profile;
               settingCheck.type = "telnyx";
-              settingCheck.telnyx_public_key = req.body.telnyx_public_key;
+              if (signingKey) settingCheck.telnyx_public_key = signingKey;
 
               if (req.body.override === "true") {
                 if (settingCheck.telnyx_twiml) {
@@ -257,7 +292,7 @@ exports.create = async (req, res) => {
                 user: req.user.id,
                 profile: req.body.profile,
                 type: "telnyx",
-                telnyx_public_key: req.body.telnyx_public_key,
+                telnyx_public_key: signingKey || undefined,
               };
               var save = await Setting.create(telynxData);
               settingStore = true;

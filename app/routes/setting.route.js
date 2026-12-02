@@ -6,6 +6,7 @@ module.exports = app => {
     router.post("/create",auth, setting.create);
     router.post("/get-number", setting.getNumber);
     router.post("/get-setting",auth, setting.getSetting);
+    router.post("/telnyx-signing-key", auth, setting.saveTelnyxSigningKey);
     router.post("/receive-sms/:type", setting.receiveSms); 
     router.post("/sms-status/:type", setting.smsStatus); 
     router.post("/delete-key",auth, setting.deleteKey); 

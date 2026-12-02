@@ -62,9 +62,9 @@ async function main() {
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
   const number = `+1202555${String(crypto.randomInt(100, 200)).padStart(4, '0')}`;
   const from = '+12025550104';
+  const signingKey = publicKey.export({format: 'der', type: 'spki'}).subarray(-32).toString('base64');
   const setting = await mongoose.connection.collection('settings').insertOne({
-    number, type: 'telnyx', user: id,
-    telnyx_public_key: publicKey.export({format: 'der', type: 'spki'}).subarray(-32).toString('base64')
+    number, type: 'telnyx', user: id
   });
   function sign(body) {
     const timestamp = String(Math.floor(Date.now()/1000));
@@ -75,19 +75,46 @@ async function main() {
   }
   const inboundId = crypto.randomUUID();
   const outboundId = crypto.randomUUID();
-  const inbound = JSON.stringify({data: {payload: {
+  const inbound = JSON.stringify({data: {event_type: 'message.received', payload: {
     id: inboundId, from: {phone_number: from}, to: [{phone_number: number}],
     media: [], text: 'synthetic SMS'
   }}});
+  const messages = mongoose.connection.collection('messages');
+  await expect(await post('setting/receive-sms/telnyx', inbound, sign(inbound)), 401);
+  assert.equal(await messages.countDocuments({sid: inboundId}), 0);
+
+  const keyRoute = 'setting/telnyx-signing-key';
+  const input = {setting: setting.insertedId, telnyx_public_key: signingKey};
+  const auth = {token: login.token};
+  await expect(await post(keyRoute, input), 401);
+  await expect(await post(keyRoute, {...input, telnyx_public_key: 'invalid'}, auth), 400);
+  const settings = mongoose.connection.collection('settings');
+  const otherOwner = await settings.insertOne({
+    number: '+12025550199', type: 'telnyx', user: new mongoose.Types.ObjectId()
+  });
+  const twilioProfile = await settings.insertOne({
+    number: '+12025550198', type: 'twilio', user: id
+  });
+  await expect(await post(keyRoute, {...input, setting: otherOwner.insertedId}, auth), 404);
+  await expect(await post(keyRoute, {...input, setting: twilioProfile.insertedId}, auth), 404);
+  await expect(await post(keyRoute, {...input, telnyx_public_key: ' ' + signingKey + ' '}, auth), 200);
+  assert.equal((await mongoose.connection.collection('settings').findOne({_id: setting.insertedId})).telnyx_public_key, signingKey);
+
+  await expect(await post('setting/receive-sms/telnyx', inbound), 401);
+  await expect(await post('setting/receive-sms/telnyx', inbound + ' ', sign(inbound)), 401);
+  assert.equal(await messages.countDocuments({sid: inboundId}), 0);
   const event = once(client, 'user_message');
   await expect(await post('setting/receive-sms/telnyx', inbound, sign(inbound)), 200);
   assert.equal((await event)[0].message, 'synthetic SMS');
-  const messages = mongoose.connection.collection('messages');
   assert.equal((await messages.findOne({sid: inboundId})).user.toString(), id.toString());
   const list = await (await expect(await post('setting/sms-number-list', {
     setting: setting.insertedId
   }, {token: login.token}), 200)).json();
   assert.equal(list[0].message, 'synthetic SMS');
+  const conversation = await (await expect(await post('setting/message-list', {
+    number: list[0], profile: setting.insertedId
+  }, auth), 200)).json();
+  assert.equal(conversation.find(message => message.sid === inboundId).message, 'synthetic SMS');
 
   await messages.insertOne({sid: outboundId, user: id, setting: setting.insertedId, type: 'send', status: 'sent'});
   const delivery = JSON.stringify({data: {payload: {
