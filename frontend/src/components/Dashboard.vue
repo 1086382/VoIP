@@ -353,7 +353,8 @@
 import useVuelidate from '@vuelidate/core'
 import { required } from "@vuelidate/validators";
 import NumberList from "./inbox/NumberList.vue";
-import messageIcon from '@/assets/img/icon.png';
+import { createSmsNotifications } from '../core/sms-notifications';
+import { markRaw } from 'vue';
 import ThemeButton from "@/components/ThemeButton.vue";
 import { post } from "../core/module/common.module";
 import Setting from "./setting/Setting.vue";
@@ -372,6 +373,9 @@ export default {
     Setting,
     CallView,
     CheckDir,
+  },
+  provide() {
+    return { getSmsNotifications: () => this.smsNotifications };
   },
   data() {
     return {
@@ -403,6 +407,7 @@ export default {
       messages: [],
       messageBody: "",
       socket: null,
+      smsNotifications: null,
       baseurl: "",
       vw: window.innerWidth,
       vh: 0,
@@ -420,6 +425,7 @@ export default {
   beforeUnmount() {
     window.removeEventListener("resize", this.updateVw, { passive: true });
     this.socket?.disconnect();
+    this.smsNotifications?.close();
   },
   mounted: function () {
     listenToAppEvent("toggleLoader", () => {
@@ -469,6 +475,9 @@ export default {
     });
     // this.userdata = JSON.parse(localStorage.getItem('userdata'))
     this.userdata = JSON.parse(this.$cookie.get("userdata"));
+    if (this.userdata?._id) {
+      this.smsNotifications = markRaw(createSmsNotifications(this.userdata._id));
+    }
 
     this.socket.on("user_message", function (data) {
       if ($this.activeChatData) {
@@ -478,7 +487,7 @@ export default {
         $this.$refs.numberList.refreshProfile();
       }
       $this.$refs.numberList.getNumberList();
-      $this.notifyMe(data.number, data.message);
+      void $this.smsNotifications?.receive(data);
     });
     this.headers = {
       headers: {
@@ -663,35 +672,6 @@ export default {
     },
     onClickChild(value) {
       this.firstChatShow(value);
-    },
-    notifyMe(user, message) {
-      let msgIcon = messageIcon;
-      if (!("Notification" in window)) {
-        alert("This browser does not support desktop notification");
-      } else if (Notification.permission === "granted") {
-        var options = {
-          body: message,
-          dir: "auto",
-          icon: msgIcon,
-        };
-        // eslint-disable-next-line no-new
-        new Notification("Message from " + user, options);
-      } else if (Notification.permission !== "denied") {
-        Notification.requestPermission(function (permission) {
-          if (!("permission" in Notification)) {
-            Notification.permission = permission;
-          }
-          if (permission === "granted") {
-            var options = {
-              body: message,
-              dir: "auto",
-              icon: msgIcon,
-            };
-            // eslint-disable-next-line no-new
-            new Notification("Message from " + user, options);
-          }
-        });
-      }
     },
     deletechat() {
       // eslint-disable-next-line no-undef

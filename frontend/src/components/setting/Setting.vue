@@ -18,6 +18,10 @@
                 <b-icon icon="shield-lock" font-scale="1" aria-hidden="true" class="mx-2"></b-icon>MFA Settings
               </li>
             </ul>
+            <details class="mt-3">
+              <summary>SMS notifications</summary>
+              <sms-notification-settings v-if="smsNotificationsAvailable" class="mt-2" />
+            </details>
             <div class="version">{{ versionOption }}</div>
           </div>
           <div v-if="activeMenu == 'email'">
@@ -109,11 +113,16 @@
 import EmailSetting from './EmailSetting.vue'
 import CallSetting from './CallSetting.vue'
 import AccountSetting from './account/AccountSetting.vue'
+import SmsNotificationSettings from './SmsNotificationSettings.vue'
 import Mfa from './security/Mfa.vue'
 import { post } from '../../core/module/common.module'
 // import { post } from '../core/module/common.module'
 export default {
-components: { EmailSetting, CallSetting, AccountSetting, Mfa },
+inject: ['getSmsNotifications'],
+components: { EmailSetting, CallSetting, AccountSetting, Mfa, SmsNotificationSettings },
+computed: {
+  smsNotificationsAvailable() { return Boolean(this.getSmsNotifications()); }
+},
 data () {
   return {
     activeMenu: 'setting',
