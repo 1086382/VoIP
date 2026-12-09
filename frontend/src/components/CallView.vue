@@ -1,590 +1,293 @@
 <template>
-    <div>
-        <b-button id="incomingCallModel" v-b-modal="'modal-tall'"  style="display:none">Launch demo modal</b-button>
-        <b-modal ref="modalTall" class="test-modal" id="modal-tall" no-footer>
-          <template #header="{ close }">
-            <!-- Emulate built in modal header close button action -->
-            <b-button v-bind:class="{ 'd-none': connection }" size="sm" variant="outline-danger" @click="close()">
-              Close
-            </b-button>
-          </template>
-          <template #default="{ hide }">
-            <div class="d-flex justify-content-center">
-                <div v-if="!incoming" style="max-width:300px">
-                    <div v-if="!connection">
-                      <v-select class="mb-2" v-model="selectedContact" @option:selected="contactChangeEvent($event)" :options="searchContacts"></v-select>
-                      <b-form-group id="input-group-1" style="margin-bottom: 0;">
-                        <b-form-input class="chat-input" id="dailer_number" v-model="number" type="number" required style="" ></b-form-input>
-                      </b-form-group>
-                    </div>
-                    <div v-else>
-                        <div class="dropdown float-right dropleft row m-0"  style="width: 100%" id="call_number">
-                        <div class='dialer_bg multiCallData' id='data.call.sid' style='width:100%'>
-                            <div class='row dialer_bg p-2'>
-                                <div class="d-flex justify-content-center" style="width:100%">
-                                    <span class='multiCallData_name'>{{name}}</span>
-                                </div>
-                                <div class="d-flex justify-content-center" style="width:100%">
-                                <span class='multiCallData_name'> {{number}}</span>
-                                </div>
-                                <div class="d-flex justify-content-center" style="width:100%">
-                                <span class='timerContainer font-weight-bold mx-auto float-right mt-2' style='font-size: 45px;color:var(--accent)'><span class='multiCallData_minute' id='data.call.sid'>{{mm}}</span>:<span class='multiCallData_second' id=' data.call.sid'>{{ss}}</span></span>
-                                </div>
-                            </div>
-                            <div class='p-1 mt-1'><button @click="callHangup()" class='btn btn-danger multiCallData_hangup w-100' data-id=' number + "' data-sid='data.call.sid+"' data-type='callType+"' style='width: 100%;font-size: 30px;'>Hangup</button>
-                            </div>
-                        </div>
-                        </div>
-                    </div>
-                    <div>
-                      <div class="d-flex justify-content-between mt-4">
-                        <div>
-                          <a class="btn btn-light-primary dialer-btn2" @click="clickDailer(1)">
-                            <p class="number font-weight-bolder mb-0">1</p>
-                            <p class="alpha hide"></p>
-                          </a>
-                        </div>
-                        <div>
-                          <a class="btn btn-light-primary dialer-btn2" @click="clickDailer(2)">
-                            <p class="number font-weight-bolder mb-0">2</p>
-                            <p class="alpha">abc</p>
-                          </a>
-                        </div>
-                        <div>
-                          <a class="btn btn-light-primary dialer-btn2" @click="clickDailer(3)">
-                            <p class="number font-weight-bolder">3</p>
-                            <p class="alpha">def</p>
-                          </a>
-                        </div>
-                      </div>
-
-                      <div class="d-flex justify-content-between">
-                        <div>
-                          <a class="btn btn-light-primary dialer-btn2" @click="clickDailer(4)">
-                            <p class="number font-weight-bolder">4</p>
-                            <p class="alpha">ghi</p>
-                          </a>
-                        </div>
-                        <div>
-                          <a class="btn btn-light-primary dialer-btn2" @click="clickDailer(5)">
-                            <p class="number font-weight-bolder">5</p>
-                            <p class="alpha">jkl</p>
-                          </a>
-                        </div>
-                        <div>
-                          <a class="btn btn-light-primary dialer-btn2" @click="clickDailer(6)">
-                            <p class="number font-weight-bolder">6</p>
-                            <p class="alpha">mno</p>
-                          </a>
-                        </div>
-                      </div>
-                      <div class="d-flex justify-content-between">
-                        <div>
-                          <a class="btn btn-light-primary dialer-btn2" @click="clickDailer(7)">
-                            <p class="number font-weight-bolder">7</p>
-                            <p class="alpha">pqrs</p>
-                          </a>
-                        </div>
-                          <div>
-                            <a class="btn btn-light-primary dialer-btn2" @click="clickDailer(8)">
-                              <p class="number font-weight-bolder">8</p>
-                              <p class="alpha">tuv</p>
-                            </a>
-                          </div>
-                          <div>
-                            <a class="btn btn-light-primary dialer-btn2" @click="clickDailer(9)">
-                              <p class="number font-weight-bolder">9</p>
-                              <p class="alpha">wxyz</p>
-                            </a>
-                          </div>
-                      </div>
-
-                      <div class="d-flex justify-content-between">
-                        <div>
-                          <a class="btn btn-light-primary dialer-btn2">
-                              <p class="number font-weight-bolder" @click="clickDailer('*')">*</p>
-                          </a>
-                        </div>
-                        <div>
-                          <a class="btn btn-light-primary dialer-btn2" @click="clickDailer(0)">
-                              <p class="number font-weight-bolder">0</p>
-                          </a>
-                        </div>
-                        <div>
-                          <a class="btn btn-light-primary dialer-btn2" @click="clickDailer('#')">
-                              <p class="number font-weight-bolder">#</p>
-                          </a>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="dialer-container single_header" v-if="!connection">
-                        <ul class="dialer-pad">
-                            <center class="mt-4">
-                                <button type="button" v-b-tooltip.hover title="Call" class="btn btn-success m-1 px-5" @click="toggleCall()">
-                                    <b-icon icon="telephone-outbound" aria-hidden="true"></b-icon>
-                                </button>
-                                <button type="button" v-b-tooltip.hover title="Delete" class="btn btn-danger m-1 px-5" @click="removeNumber()">
-                                    <b-icon icon="backspace" aria-hidden="true"></b-icon>
-                                </button>
-                            </center>
-                        </ul>
-                    </div>
-                </div>
-                <div v-else style="max-width:300px">
-                <center class="mt-3 pt-3">
-                    <div class="pt-4 pb-2">
-                        <button type="button" class="btn btn-success m-1">
-                            <b-icon icon="person-fill" aria-hidden="true"></b-icon>
-                        </button>
-                        <p class="font-weight-bold mt-2" style="font-size: 30px;color: var(--text-secondary);margin-bottom:0;">
-                            {{name}}
-                        </p>
-                        <p class="font-weight-bold" style="font-size: 30px;color: var(--text-secondary);">
-                            {{number}}
-                        </p>
-                    </div>
-                    <h4 class="mb-4">Incoming call</h4>
-                    <button type="button" class="btn btn-success m-1" @click="acceptCall()">
-                        <b-icon icon="telephone-fill" aria-hidden="true"></b-icon>
-                    </button>
-                    <button type="button" class="btn btn-danger m-1" @click="rejectedCall()">
-                        <b-icon icon="x-circle" aria-hidden="true"></b-icon>
-                    </button>
-                </center>
-                </div>
-            </div>
-            <b-button style="display:none" @click="hide()">Hide Modal</b-button>
-          </template>
-        </b-modal>
-        <audio id="remoteMedia" autoplay="true" />
+  <audio ref="remoteAudio" autoplay playsinline @loadedmetadata="playAudio" />
+  <b-modal v-model="open" title="Phone" no-footer>
+    <p role="status">{{ state.status }}<span v-if="lineLabel"> · {{ lineLabel }}</span></p>
+    <p v-if="preferences.error || state.error" role="alert" class="text-danger">
+      {{ state.error || preferences.error }}
+    </p>
+    <p v-if="!preferences.enabled && !state.connectedProfile">
+      Choose a Telnyx profile and enable voice in Settings → Voice.
+    </p>
+    <div class="d-flex gap-2 mb-3">
+      <button v-if="!state.connectedProfile" class="btn btn-outline-primary" type="button"
+        :disabled="!preferences.enabled" @click="connect">Connect</button>
+      <button v-else class="btn btn-outline-secondary" type="button" @click="voice.disconnect()">
+        Disconnect
+      </button>
     </div>
+
+    <div v-if="state.callState" class="mb-3">
+      <p role="status">{{ state.incoming ? 'Incoming call' : callStatus }} · {{ state.remote }}
+        <span v-if="state.startedAt"> · {{ duration }}</span>
+      </p>
+      <div class="d-flex gap-2 flex-wrap">
+        <button v-if="state.incoming" type="button" class="btn btn-success" @click="voice.answer()">Answer</button>
+        <button type="button" class="btn btn-danger" :disabled="state.callState === 'ending'" @click="voice.hangup()">
+          {{ state.incoming ? 'Decline' : 'Hang up' }}
+        </button>
+        <button v-if="state.startedAt" type="button" class="btn btn-outline-secondary" @click="voice.mute()">
+          {{ state.muted ? 'Unmute' : 'Mute' }}
+        </button>
+        <button v-if="['active', 'held'].includes(state.callState)" type="button" class="btn btn-outline-secondary"
+          @click="voice.hold()">{{ state.callState === 'held' ? 'Resume' : 'Hold' }}</button>
+        <button v-if="state.audioBlocked" type="button" class="btn btn-outline-primary" @click="playAudio">
+          Play call audio
+        </button>
+      </div>
+    </div>
+
+    <form v-else class="mb-3" @submit.prevent="dial">
+      <label class="form-label" for="voice-number">Phone number</label>
+      <input id="voice-number" v-model="number" class="form-control mb-2"
+        type="tel" inputmode="tel" autocomplete="off" placeholder="+1 555 010 0200">
+      <label v-if="activePreferences.callerIds.length" class="form-label" for="voice-caller-id">Caller ID</label>
+      <select v-if="activePreferences.callerIds.length" id="voice-caller-id" v-model="callerId" class="form-select mb-2">
+        <option v-for="id in activePreferences.callerIds" :key="id" :value="id">{{ id }}</option>
+      </select>
+      <div class="d-flex gap-2">
+        <button class="btn btn-success" type="submit" :disabled="state.status !== 'Connected' || !number">Call</button>
+        <button class="btn btn-outline-secondary" type="button" @click="number = number.slice(0, -1)">Backspace</button>
+        <button class="btn btn-outline-secondary" type="button" @click="number = ''">Clear</button>
+      </div>
+    </form>
+    <div class="phone-keys">
+      <button v-for="key in keys" :key="key" class="btn btn-outline-secondary" type="button"
+        :disabled="Boolean(state.callState) && (state.callState !== 'active' || key === '+')"
+        @click="pressKey(key)">{{ key }}</button>
+    </div>
+  </b-modal>
+
+  <aside v-if="state.callState && !open" class="voice-call-banner shadow rounded p-2" aria-label="Phone call">
+    <div role="status">{{ state.incoming ? 'Incoming call' : callStatus }} · {{ state.remote }}</div>
+    <button v-if="state.incoming" type="button" class="btn btn-sm btn-success m-1" @click="open = true; voice.answer()">
+      Answer
+    </button>
+    <button type="button" class="btn btn-sm btn-danger m-1" :disabled="state.callState === 'ending'" @click="voice.hangup()">
+      {{ state.incoming ? 'Decline' : 'Hang up' }}
+    </button>
+    <button type="button" class="btn btn-sm btn-outline-secondary m-1" @click="open = true">Phone</button>
+  </aside>
 </template>
 
-<script>
-// import Swal from 'sweetalert2'
-import { post } from '../core/module/common.module'
-import { listenToAppEvent } from '@/event-bus'
-import { TelnyxRTC } from '@telnyx/webrtc'
-import 'vue-select/dist/vue-select.css'
-import 'twilio-client/dist/twilio.js'
-const { Device } = window.Twilio
-export default {
-  props: ['contacts'],
-  data () {
-    return {
-      twilio_number: null,
-      number: null,
-      call_text: 'test',
-      connection: null,
-      name: '',
-      mm: '00',
-      ss: '00',
-      incoming: false,
-      callType: '',
-      newCall: null,
-      searchContacts: [],
-      device: null,
-      selectedContact: ''
-    }
-  },
-  async mounted () {
-    this.formatecontact(this.contacts)
-    // console.log(this.contacts)
-    listenToAppEvent('clicked', () => {
-      // this.clickHandler()
-    })
-    // listenToAppEvent('clicked', this.clickHandler)
-    var tokenData = await this.getToken()
-    this.call_text = 'get token'
-    this.deviceSetup(tokenData)
-  },
-  methods: {
-    deviceSetup (tokenData) {
-      var callPannel = this
-      if (tokenData) {
-        if (tokenData.type === 'twilio') {
-          this.callType = 'twilio'
-          Device.setup(tokenData.token)
-          Device.incoming((connection) => {
-            callPannel.$refs['modalTall'].show()
-            // document.getElementById('incomingCallModel').click()
-            callPannel.connection = connection
-            callPannel.number = connection.options.callParameters.From
-            callPannel.incoming = true
-          })
-          Device.connect((connection) => {
-            callPannel.connection = connection
-            callPannel.startTimer()
-            callPannel.getContact()
-          })
-          Device.ready(() => {
-            console.log('Connected')
-            this.call_text = 'Connected'
-          })
-          Device.disconnect((connection) => {
-            console.log('Awaiting incoming call...')
-            this.call_text = 'Awaiting incoming call...'
-            callPannel.dissconnected()
-          })
-          Device.cancel((device) => {
-            callPannel.dissconnected()
-            // callPannel.$refs['my-modal'].hide()
-          })
-          Device.error((error) => {
-            console.log('error')
-            console.log(error)
-          })
-        } else if (tokenData.type === 'telnyx' && tokenData.setting.sip_username && tokenData.setting.sip_password) {
-          this.callType = 'telnyx'
-          this.client = new TelnyxRTC({
-            login: tokenData.setting.sip_username,
-            password: tokenData.setting.sip_password
-          })
-          this.client.connect()
-          this.client.remoteElement = 'remoteMedia'
-          this.client
-            .on('telnyx.ready', () => console.log('ready to call'))
-            .on('telnyx.error', () => console.log('error'))
-            .on('telnyx.notification', (notification) => {
-              const call = notification.call
-              if (notification.type === 'callUpdate') {
-                callPannel.connection = call
-                switch (call.state) {
-                  case 'ringing':
-                    callPannel.$refs['modalTall'].show()
-                    // document.getElementById('incomingCallModel').click()
-                    callPannel.number = call.options.remoteCallerNumber
-                    callPannel.incoming = true
-                    break
-                  case 'active':
-                    callPannel.connection = call
-                    callPannel.startTimer()
-                    callPannel.getContact()
-                    break
-                  case 'hangup':
-                    this.name = ''
-                    this.connection = null
-                    this.incoming = false
-                    this.stopTimer()
-                    break
-                  case 'destroy':
-                    this.name = ''
-                    this.connection = null
-                    this.incoming = false
-                    break
-                }
-              }
-            })
-        }
-      }
-    },
-    clickHandler () {
-      this.getSetting()
-    },
-    getToken () {
-      if (!this.$cookie.get("access_token")) return Promise.resolve(false)
-      return new Promise(resolve => {
-        var profileLocal = JSON.parse(localStorage.getItem('activeProfile'))
-        if (profileLocal) {
-          // if (profileLocal.type === 'twilio') {
-          var messageData = {setting_id: profileLocal._id}
-          var request = {
-            data: messageData,
-            url: 'call/token'
-          }
-          this.$store
-            .dispatch(post, request)
-            .then((response) => {
-              resolve(response?.data ?? false)
-            })
-            .catch((e) => {
-              console.log(e)
-              resolve(false)
-            })
-        } else {
-          resolve(false)
-        }
-      })
-    },
-    getContact () {
-      var request = {
-        url: 'contact/get-one',
-        data: {number: this.number}
-      }
-      this.$store
-        .dispatch(post, request)
-        .then((response) => {
-          if (response && response.data) {
-            this.name = response.data.first_name + ' ' + response.data.last_name
-          }
-        })
-        .catch((e) => {
-          console.log(e)
-        })
-    },
-    getSetting () {
-      var profileLocal = JSON.parse(localStorage.getItem('activeProfile'))
-      if (profileLocal) {
-        var request = {
-          url: 'setting/get-setting',
-          data: {setting: profileLocal._id}
-        }
-        this.$store
-          .dispatch(post, request)
-          .then(async (response) => {
-            if (response.data) {
-              localStorage.setItem('activeProfile', JSON.stringify(response.data))
-              this.distroyDevice()
-              this.distroyDeviceTelnyx()
-              // .destroy()
-              var tokenData = await this.getToken()
+<script setup>
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import ApiService from '@/core/services/api.service';
+import { createBrowserVoice } from '@/core/browser-voice';
 
-              this.deviceSetup(tokenData)
-            }
-          })
-          .catch((e) => {
-            console.log(e)
-          })
-      }
-    },
-    makeCall (number) {
-      this.muted = false
-      this.onPhone = true
-      this.number = number
-      var n = number.replace(/\D/g, '')
-      var profileLocal = JSON.parse(localStorage.getItem('activeProfile'))
-      if (this.callType === 'twilio') {
-        this.connection = Device.connect({ number: n, twilio_number: profileLocal.number })
-      } else {
-        this.newCall = this.client.newCall({
-          destinationNumber: n,
-          callerNumber: profileLocal.number
-        })
-      }
-      this.call_text = 'Calling ' + n
-      this.$refs['modalTall'].show()
-      // this.$refs.myModalRef.show()
-      // document.getElementById('incomingCallModel').click()
-    },
-    acceptCall () {
-      if (this.callType === 'twilio') {
-        this.connection.accept()
-      } else {
-        this.connection.answer()
-      }
-      this.incoming = false
-    },
-    rejectedCall () {
-      if (this.callType === 'twilio') {
-        if (this.connection) {
-          this.connection.reject()
-        }
-        Device.disconnectAll()
-      } else {
-        // this.connection.hangup()
-        this.dissconnected()
-      }
-      this.connection = null
-      this.incoming = false
-    },
-    toggleCall: function () {
-      this.muted = false
-      this.onPhone = true
-      var n = this.number.replace(/\D/g, '')
-      var profileLocal = JSON.parse(localStorage.getItem('activeProfile'))
-      if (this.callType === 'twilio') {
-        this.connection = Device.connect({ number: n, twilio_number: profileLocal.number })
-      } else {
-        this.newCall = this.client.newCall({
-          destinationNumber: n,
-          callerNumber: profileLocal.number
-        })
-      }
-      // this.connection = Device.connect({ number: n, twilio_number: profileLocal.number })
-      this.call_text = 'Calling ' + n
-    },
-    startTimer () {
-      var value = 0
-      var callPannel = this
-      this.userDuration = setInterval(function () {
-        // eslint-disable-next-line no-unused-vars
-        var h = parseInt(value / 3600)
-        var m = parseInt(value / 60)
-        var s = value % 60
-        h = h < 10 ? '0' + h : h
-        callPannel.mm = m < 10 ? '0' + m : m
-        callPannel.ss = s < 10 ? '0' + s : s
-        value++
-      }, 1000)
-    },
-    stopTimer () {
-      this.mm = '00'
-      this.ss = '00'
-      clearInterval(this.userDuration)
-    },
-    dissconnected () {
-      this.stopTimer()
-      if (this.callType === 'twilio') {
-        Device.disconnectAll()
-      } else {
-        this.connection.hangup()
-      }
-      this.name = ''
-      this.incoming = false
-      this.connection = null
-    },
-    callHangup () {
-      this.dissconnected()
-    },
-    clickDailer (number) {
-      if (this.connection) {
-        console.log(number)
-        if (this.callType === 'twilio') {
-          this.connection.sendDigits(number.toString())
-        } else {
-          this.connection.dtmf(number.toString())
-        }
-      } else {
-        if (this.number) {
-          var num1 = this.number
-          this.number = num1.toString() + number.toString()
-        } else {
-          this.number = number
-        }
-      }
-    },
-    removeNumber () {
-      this.number = this.number.slice(0, -1)
-    },
-    contactChangeEvent (e) {
-      this.number = e.code.replace('+', '')
-      this.selectedContact = ''
-    },
-    distroyDevice () {
-      // console.log('device disconnected')
-      try {
-        Device.destroy()
-      } catch (error) {
-        console.log(error)
-      }
-    },
-    distroyDeviceTelnyx () {
-      try {
-        this.client.disconnect()
-      } catch (error) {
+const props = defineProps({ profile: Object });
+const open = ref(false);
+const number = ref('');
+const callerId = ref('');
+const remoteAudio = ref(null);
+const now = ref(Date.now());
+const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#', '+'];
+const state = reactive({ status: 'Disconnected', error: '', callState: '', connectedProfile: null });
+const emptyPreferences = { available: false, enabled: false, callerIds: [], callerId: '', error: '' };
+const preferences = ref({ ...emptyPreferences });
+const activePreferences = ref({ ...emptyPreferences });
+const profileId = computed(() => props.profile?.type === 'telnyx' ? props.profile._id : null);
+const lineLabel = ref('');
+let audioContext;
+let ringTimer;
+const ringNodes = new Set();
+let loadSequence = 0;
+let clock;
 
-      }
-    },
-    formatecontact (contacts) {
-      var arrContact = []
-      for (var i = 0; i < contacts.length; i++) {
-        var contact = {label: `${contacts[i].first_name} ${contacts[i].last_name}`, code: contacts[i].number}
-        arrContact.push(contact)
-      }
-      this.searchContacts = arrContact
-    }
-  },
-  watch: {
-    contacts: function (newVal, oldVal) {
-      this.formatecontact(newVal)
-    }
-  },
-  beforeUnmount: function () {
-    var profileLocal = JSON.parse(localStorage.getItem('activeProfile'))
-    if (profileLocal) {
-      if (profileLocal.type === 'telnyx') {
-        this.distroyDeviceTelnyx()
-      }
-      if (profileLocal.type === 'twilio') {
-        this.distroyDevice()
-      }
-    }
+async function unlockAudio() {
+  try {
+    const AudioContext = window.AudioContext ?? window.webkitAudioContext;
+    audioContext ??= new AudioContext();
+    await audioContext.resume();
+    if (state.incoming) startRingtone();
+  } catch {
+    // Call controls remain available if the browser blocks ringtone playback.
   }
 }
+
+function startRingtone() {
+  if (ringTimer || audioContext?.state !== 'running') return;
+  const ring = () => {
+    for (const offset of [0, 0.23]) {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const start = audioContext.currentTime + offset;
+      oscillator.frequency.value = 440;
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      gain.gain.setValueAtTime(0.1, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
+      oscillator.start(start);
+      oscillator.stop(start + 0.18);
+      ringNodes.add(oscillator);
+      oscillator.onended = () => {
+        oscillator.disconnect();
+        gain.disconnect();
+        ringNodes.delete(oscillator);
+      };
+    }
+  };
+  ring();
+  ringTimer = setInterval(ring, 2200);
+}
+
+function stopRingtone() {
+  clearInterval(ringTimer);
+  ringTimer = undefined;
+  for (const oscillator of ringNodes) oscillator.stop();
+}
+
+async function playAudio() {
+  if (!remoteAudio.value?.srcObject) return;
+  try {
+    await remoteAudio.value.play();
+    if (state.callState) state.audioBlocked = false;
+  } catch {
+    if (state.callState) state.audioBlocked = true;
+  }
+}
+
+const voice = createBrowserVoice({
+  state,
+  createClient: async token => {
+    const { TelnyxRTC } = await import('@telnyx/webrtc');
+    return new TelnyxRTC({
+      login_token: token, autoReconnect: true, maxReconnectAttempts: 5,
+      keepConnectionAliveOnSocketClose: true, video: false,
+      enableCallReports: false, debug: false,
+    });
+  },
+  getToken: async id => {
+    ApiService.setHeader();
+    try {
+      return (await ApiService.post(`browser-voice/${id}/token`, {})).data;
+    } catch (error) {
+      throw new Error(error.response?.data?.message ?? 'Could not contact the VoIP server.');
+    }
+  },
+  locks: navigator.locks,
+  getAudio: () => remoteAudio.value,
+  startRingtone,
+  stopRingtone,
+});
+
+watch(profileId, async id => {
+  const sequence = ++loadSequence;
+  preferences.value = { ...emptyPreferences };
+  if (!id) return;
+  ApiService.setHeader();
+  try {
+    const { data } = await ApiService.get('browser-voice', id);
+    if (sequence === loadSequence) preferences.value = { ...data, error: '' };
+  } catch {
+    if (sequence === loadSequence) preferences.value.error = 'Voice settings could not be loaded.';
+  }
+}, { immediate: true });
+
+watch([preferences, () => state.connectedProfile], ([settings, id]) => {
+  if (!id || id === profileId.value) {
+    activePreferences.value = settings;
+    callerId.value = settings.callerId;
+  }
+  if (!id) lineLabel.value = '';
+});
+
+watch(() => state.startedAt, timestamp => {
+  clearInterval(clock);
+  if (timestamp) {
+    now.value = Date.now();
+    clock = setInterval(() => { now.value = Date.now(); }, 1000);
+  }
+});
+
+const duration = computed(() => {
+  const seconds = Math.max(0, Math.floor((now.value - state.startedAt) / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+});
+
+const labels = {
+  new: 'Starting', requesting: 'Calling', trying: 'Calling', recovering: 'Recovering call',
+  ringing: 'Ringing', answering: 'Answering', early: 'Connecting call',
+  active: 'In call', held: 'On hold', ending: 'Ending call',
+};
+const callStatus = computed(() => labels[state.callState] ?? 'Call');
+
+function connect() {
+  if (!profileId.value || !preferences.value.enabled) return;
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
+    state.error = 'Voice requires WebRTC and microphone access in a secure browser context.';
+    return;
+  }
+  void unlockAudio();
+  activePreferences.value = preferences.value;
+  callerId.value = preferences.value.callerId;
+  lineLabel.value = props.profile.profile || props.profile.number;
+  void voice.connect(profileId.value);
+}
+
+function dial() {
+  if (activePreferences.value.callerIds.includes(callerId.value)) voice.dial(number.value, callerId.value);
+}
+
+function pressKey(key) {
+  if (state.callState) voice.dtmf(key);
+  else if (key !== '+' || !number.value) number.value += key;
+}
+
+function show(destination) {
+  if (destination && !state.callState) number.value = destination;
+  open.value = true;
+  if (state.connectedProfile) void unlockAudio();
+}
+
+async function save(enabled, defaultCallerId) {
+  const id = profileId.value;
+  if (!id) return;
+  ApiService.setHeader();
+  try {
+    const { data } = await ApiService.put(`browser-voice/${id}`, { enabled, callerId: defaultCallerId });
+    if (state.connectedProfile === id && !data.enabled) void voice.disconnect();
+    if (id === profileId.value) preferences.value = { ...data, error: '' };
+  } catch (error) {
+    throw new Error(error.response?.data?.message ?? 'Voice settings could not be saved.');
+  }
+}
+
+function disconnect() {
+  void voice.disconnect();
+}
+
+const logoutChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('voip-logout') : null;
+if (logoutChannel) logoutChannel.onmessage = disconnect;
+
+function logout() {
+  logoutChannel?.postMessage('logout');
+  disconnect();
+}
+
+window.addEventListener('pagehide', disconnect);
+onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', disconnect);
+  disconnect();
+  clearInterval(clock);
+  logoutChannel?.close();
+  void audioContext?.close().catch(() => {});
+});
+
+defineExpose({ state, profileId, preferences, show, connect, disconnect, logout, save });
 </script>
+
 <style scoped>
-  /* Call/accept actions keep the conventional green (phone-app universal
-     for "answer"/"place call") rather than the app's general accent color —
-     overrides the global .btn-success -> accent rule in main.css. */
-  .btn-success {
-    background-color: var(--success) !important;
-    color: #fff !important;
-  }
-  .number{
-    margin-bottom: 0px;
-    font-size: 40px;
-    line-height: 30px;
-  }
-    .dialer-container {
-        display: block;
-        width: 100%;
-        left: 0;
-        right: 0;
-        margin: 0 auto;
-    }
-
-    .dialer-pad {
-        text-align: center;
-        letter-spacing: -0.31em;
-        display: inline-block;
-        margin: 0;
-        padding: 0;
-        width: 100%;
-    }
-
-    .dialer-pad li {
-        list-style: none;
-        display: inline-block;
-        width: 33.33%;
-        letter-spacing: normal;
-        padding: 22px 0 0px 0;
-    }
-
-    .dialer-pad li .number {
-        margin-bottom: 0px;
-        font-size: 40px;
-        line-height: 30px;
-    }
-    .alpha {
-        margin-bottom: auto;
-    }
-    .dialer-pad li .alpha {
-        margin-bottom: 0;
-        font-size: 15px;
-    }
-
-    .dialer-pad li .alpha.hide {
-        visibility: hidden;
-    }
-
-    .dialer-pad li.action-btn {
-        /*background: #fff;
-        border: 1px solid #62a754;
-        border-radius: 50%;
-        margin: 0 25px;
-        width: 20%;
-        padding: 12px 0;*/
-        background: #fff;
-        border: 1px solid #62a754;
-        border-radius: 50%;
-        margin: 40px 25px 0;
-        width: 65px;
-        padding: 0;
-        height: 65px;
-        vertical-align: middle;
-        line-height: 65px;
-    }
-
-    .dialer-pad li.action-btn img {
-        display: inline-block;
-        width: auto;
-        vertical-align: middle;
-    }
-
-    .dialer-pad li.action-btn p {
-        display: inline-block;
-        margin-bottom: 0;
-        letter-spacing: normal;
-        line-height: 50px;
-    }
+.phone-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.voice-call-banner {
+  position: fixed;
+  z-index: 1040;
+  inset: auto 1rem 1rem auto;
+  max-width: calc(100vw - 2rem);
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+}
 </style>

@@ -19,15 +19,10 @@
               ></contact>
             </div>
             <div class="bd-highlight">
-              <b-icon
-                font-scale="1.5"
-                icon="telephone"
-                aria-hidden="true"
-                class="m-2"
-                title="Call"
-                v-b-modal="'modal-tall'"
-                style="cursor:pointer;"
-              ></b-icon>
+              <button class="btn btn-sm btn-outline-secondary m-1" type="button"
+                aria-label="Open Phone" title="Phone" @click="$emit('openPhone')">
+                <b-icon icon="telephone" aria-hidden="true" />
+              </button>
             </div>
             <div class="bd-highlight">
               <b-icon
@@ -727,6 +722,7 @@ export default {
       // this.$emit('message', id)
     },
     logout() {
+      EventBus.emit('logout');
       this.$cookie.delete("access_token");
       this.$cookie.delete("userdata");
       window.location.href = `/${this.$route.params.appdirectory}/`;

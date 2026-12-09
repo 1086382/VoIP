@@ -22,6 +22,10 @@
               <summary>SMS notifications</summary>
               <sms-notification-settings v-if="smsNotificationsAvailable" class="mt-2" />
             </details>
+            <details class="mt-3">
+              <summary>Voice</summary>
+              <voice-settings />
+            </details>
             <div class="version">{{ versionOption }}</div>
           </div>
           <div v-if="activeMenu == 'email'">
@@ -114,12 +118,13 @@ import EmailSetting from './EmailSetting.vue'
 import CallSetting from './CallSetting.vue'
 import AccountSetting from './account/AccountSetting.vue'
 import SmsNotificationSettings from './SmsNotificationSettings.vue'
+import VoiceSettings from './VoiceSettings.vue'
 import Mfa from './security/Mfa.vue'
 import { post } from '../../core/module/common.module'
 // import { post } from '../core/module/common.module'
 export default {
 inject: ['getSmsNotifications'],
-components: { EmailSetting, CallSetting, AccountSetting, Mfa, SmsNotificationSettings },
+components: { EmailSetting, CallSetting, AccountSetting, Mfa, SmsNotificationSettings, VoiceSettings },
 computed: {
   smsNotificationsAvailable() { return Boolean(this.getSmsNotifications()); }
 },

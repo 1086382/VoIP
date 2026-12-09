@@ -1,11 +1,7 @@
 <template>
   <div id="wrapbody" class="wrap">
     <check-dir />
-    <call-view
-      :contacts="contacts"
-      ref="callView"
-      v-if="activeCallTab"
-    ></call-view>
+    <call-view ref="voicePanel" :profile="activeProfile" />
     <div id="loader" v-if="isLoading">
       <div class="d-flex loader justify-content-center align-items-center">
         <div class="sp sp-circle"></div>
@@ -32,6 +28,7 @@
           ref="numberList"
           @onaddContact="onaddContact"
           @activeChat="activeProfileView"
+          @openPhone="openPhone"
           @clicked="onClickChild"
         />
       </template>
@@ -41,6 +38,7 @@
         ref="numberList"
         @onaddContact="onaddContact"
         @activeChat="activeProfileView"
+        @openPhone="openPhone"
         @clicked="onClickChild"
         v-if="vw >= 576"
       />
@@ -89,12 +87,9 @@
             </div>
           </h1>
         </div>
-        <div class="d-flex m-auto" v-if="activeChat">
-          <span style="cursor: pointer" @click="makeCall()" title="Delete">
-            <b-icon font-scale="2" icon="telephone" aria-hidden="true"></b-icon>
-          </span>
-          &nbsp;&nbsp;&nbsp;
-          <span style="cursor: pointer" @click="deletechat()" title="Delete">
+        <div class="d-flex align-items-center m-auto gap-2">
+          <button class="btn btn-outline-secondary btn-sm" type="button" @click="makeCall()">Phone</button>
+          <span v-if="activeChat" style="cursor: pointer" @click="deletechat()" title="Delete">
             <b-icon font-scale="2" icon="trash" aria-hidden="true"></b-icon>
           </span>
         </div>
@@ -354,7 +349,7 @@ import useVuelidate from '@vuelidate/core'
 import { required } from "@vuelidate/validators";
 import NumberList from "./inbox/NumberList.vue";
 import { createSmsNotifications } from '../core/sms-notifications';
-import { markRaw } from 'vue';
+import { markRaw, shallowRef } from 'vue';
 import ThemeButton from "@/components/ThemeButton.vue";
 import { post } from "../core/module/common.module";
 import Setting from "./setting/Setting.vue";
@@ -365,7 +360,7 @@ import { io } from "socket.io-client";
 import { combineURLs } from '@/helper';
 
 export default {
-  setup() { return { v$: useVuelidate() } },
+  setup() { return { v$: useVuelidate(), voicePanel: shallowRef(null) } },
   name: "dashboard",
   components: {
     NumberList,
@@ -375,7 +370,10 @@ export default {
     CheckDir,
   },
   provide() {
-    return { getSmsNotifications: () => this.smsNotifications };
+    return {
+      getSmsNotifications: () => this.smsNotifications,
+      getVoicePanel: () => this.voicePanel,
+    };
   },
   data() {
     return {
@@ -415,7 +413,6 @@ export default {
       modelFileValu: "",
       zoomImage: "",
       searchContacts: [],
-      activeCallTab: true,
       mobileSidebarOpen: true,
     };
   },
@@ -428,6 +425,7 @@ export default {
     this.smsNotifications?.close();
   },
   mounted: function () {
+    listenToAppEvent("logout", () => this.voicePanel?.logout());
     listenToAppEvent("toggleLoader", () => {
       this.toggleLoader();
     });
@@ -438,17 +436,9 @@ export default {
     });
     listenToAppEvent("changeProfile2", () => {
       this.activeChat = null;
-      this.activeCallTab = false;
-      setTimeout(() => {
-        this.activeCallTab = true;
-      }, 1500);
     });
     listenToAppEvent("changeProfile", () => {
       this.activeChat = null;
-      this.activeCallTab = false;
-      setTimeout(() => {
-        this.activeCallTab = true;
-      }, 1500);
     });
 
     this.access_token = this.$cookie.get("access_token");
@@ -524,10 +514,12 @@ export default {
         this.isLoading = true;
       }
     },
+    openPhone() {
+      this.mobileSidebarOpen = false;
+      this.voicePanel.show();
+    },
     makeCall() {
-      if (this.activeChat) {
-        this.$refs.callView.makeCall(this.activeChat._id);
-      }
+      this.voicePanel.show(this.activeChat?._id);
     },
     messageRefresh() {
       this.messages = [];

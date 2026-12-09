@@ -12,7 +12,7 @@
     "test": "npm run unit"
   },
   "dependencies": {
-    "@telnyx/webrtc": "^2.5.6",
+    "@telnyx/webrtc": "2.28.3",
     "@vuelidate/core": "^2.0.3",
     "@vuelidate/validators": "^2.0.4",
     "axios": "^1.21.1",
