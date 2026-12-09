@@ -70,6 +70,8 @@ const userSchema = mongoose.Schema({
         default: null
     },
     sip_password: encryptedField(),
+    browser_voice_enabled: { type: Boolean, default: false },
+    browser_voice_caller_id: { type: String, default: null },
     telnyx_twiml:{
         type: String, 
         default: null

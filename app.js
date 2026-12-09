@@ -174,6 +174,7 @@ require("./app/routes/media.route")(app);
 require("./app/routes/contact.route")(app);
 require("./app/routes/email.route")(app);
 require("./app/routes/call.route")(app);
+require("./app/routes/browser-voice.route")(app);
 require("./app/routes/hardwarekey.route")(app);
 
 
