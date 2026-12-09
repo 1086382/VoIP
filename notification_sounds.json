@@ -1,0 +1,62 @@
+{
+  "name": "Distant Temple",
+  "tones": [
+    {
+      "frequency": 130.81,
+      "start": 0,
+      "duration": 3.8,
+      "gain": 0.82
+    },
+    {
+      "frequency": 196,
+      "start": 0.25,
+      "duration": 3.5,
+      "gain": 0.85
+    },
+    {
+      "frequency": 174.61,
+      "start": 0.5,
+      "duration": 3.2,
+      "gain": 0.8
+    },
+    {
+      "frequency": 261.83,
+      "start": 0.75,
+      "duration": 2.9,
+      "gain": 0.85
+    }
+  ],
+  "partials": [
+    {
+      "ratio": 1,
+      "amplitude": 1,
+      "duration": 1
+    },
+    {
+      "ratio": 2,
+      "amplitude": 0.4,
+      "duration": 0.8
+    },
+    {
+      "ratio": 4.07,
+      "amplitude": 0.01,
+      "duration": 0.7
+    },
+    {
+      "ratio": 0.95,
+      "amplitude": 0.01,
+      "duration": 0.7
+    },
+    {
+      "ratio": 1.07,
+      "amplitude": 0.01,
+      "duration": 0.7
+    }
+  ],
+  "attack": 0.01,
+  "decayPoint": 0.8,
+  "decayLevel": 0.1,
+  "peakGain": 0.23,
+  "waveform": "sine",
+  "volume": 0.5
+}

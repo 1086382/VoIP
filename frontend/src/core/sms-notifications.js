@@ -1,3 +1,9 @@
+import sound from '../../../notification_sounds.json' with { type: 'json' };
+
+function normalizeVolume(value) {
+  return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : sound.volume;
+}
+
 export function createSmsNotifications(account, browser = window) {
   const key = 'voip:sms-notifications:' + account;
   let preferences = { sound: false, desktop: false, preview: false };
@@ -22,26 +28,45 @@ export function createSmsNotifications(account, browser = window) {
   }
 
   function getPreferences() {
-    return { ...preferences, ...read(key, {}) };
+    const settings = { ...preferences, ...read(key, {}) };
+    settings.volume = normalizeVolume(settings.volume);
+    return settings;
   }
 
-  function setPreference(name, enabled) {
-    preferences = { ...getPreferences(), [name]: enabled };
+  function setPreference(name, value) {
+    preferences = { ...getPreferences(), [name]: name === 'volume' ? normalizeVolume(value) : value };
     write(key, preferences);
   }
 
   function play() {
     if (audio?.state !== 'running') return false;
-    const tone = audio.createOscillator();
-    const volume = audio.createGain();
-    const start = audio.currentTime;
-    tone.frequency.value = 660;
-    volume.gain.setValueAtTime(0, start);
-    volume.gain.linearRampToValueAtTime(0.12, start + 0.02);
-    volume.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
-    tone.connect(volume).connect(audio.destination);
-    tone.start(start);
-    tone.stop(start + 0.23);
+    const { volume } = getPreferences();
+    if (volume === 0) return false;
+
+    const now = audio.currentTime;
+    for (const tone of sound.tones) {
+      const start = now + tone.start;
+      for (const partial of sound.partials) {
+        const duration = tone.duration * partial.duration;
+        const end = start + duration;
+        const peak = sound.peakGain * tone.gain * partial.amplitude * volume;
+        const oscillator = audio.createOscillator();
+        const envelope = audio.createGain();
+        oscillator.type = sound.waveform;
+        oscillator.frequency.value = tone.frequency * partial.ratio;
+        envelope.gain.setValueAtTime(0, start);
+        envelope.gain.linearRampToValueAtTime(peak, start + sound.attack);
+        envelope.gain.exponentialRampToValueAtTime(peak * sound.decayLevel, start + duration * sound.decayPoint);
+        envelope.gain.linearRampToValueAtTime(0, end);
+        oscillator.connect(envelope).connect(audio.destination);
+        oscillator.onended = () => {
+          oscillator.disconnect();
+          envelope.disconnect();
+        };
+        oscillator.start(start);
+        oscillator.stop(end);
+      }
+    }
     return true;
   }
 

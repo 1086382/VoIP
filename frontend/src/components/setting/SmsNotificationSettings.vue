@@ -6,6 +6,11 @@
         :checked="preferences.sound" @change="changeSound($event.target.checked)" />
       <label class="form-check-label" for="sms-sound">Play a sound</label>
     </div>
+    <div>
+      <label class="form-label" for="sms-volume">Notification volume ({{ Math.round(preferences.volume * 100) }}%)</label>
+      <input id="sms-volume" class="form-range" type="range" min="0" max="100" step="1"
+        :value="Math.round(preferences.volume * 100)" @input="changeVolume($event.target.valueAsNumber)" />
+    </div>
     <p class="small mb-0">If sound is blocked after reopening the app, click Test sound in this tab.</p>
     <button type="button" class="btn btn-outline-secondary" @click="testSound">Test sound</button>
     <div class="form-check mt-2">
@@ -32,8 +37,8 @@ export default {
     return { notifications, preferences: notifications?.getPreferences(), status: '' };
   },
   methods: {
-    save(name, enabled) {
-      this.notifications.setPreference(name, enabled);
+    save(name, value) {
+      this.notifications.setPreference(name, value);
       this.preferences = this.notifications.getPreferences();
     },
     async changeSound(enabled) {
@@ -41,7 +46,15 @@ export default {
       this.status = enabled && !(await this.notifications.enableAudio())
         ? 'Sound is unavailable or blocked in this tab.' : '';
     },
+    changeVolume(percent) {
+      this.save('volume', percent / 100);
+      this.status = '';
+    },
     async testSound() {
+      if (this.notifications.getPreferences().volume === 0) {
+        this.status = 'Raise the notification volume to hear the test sound.';
+        return;
+      }
       const ready = await this.notifications.enableAudio();
       this.status = ready && this.notifications.play()
         ? 'Played test sound.' : 'Sound is unavailable or blocked in this tab.';
