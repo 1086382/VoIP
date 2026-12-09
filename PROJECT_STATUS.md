@@ -1,6 +1,14 @@
 # VoIP V2 handoff
 
-Updated December 8, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
+Updated December 9, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
+
+## December 9, 2026 — SMS notification merge to main
+
+- The owner reported successful manual feature testing and approved the merge and GitHub push. The specific browser checks and live Render SHA were not independently verified.
+- Pushed merge commit `7f64eaa940d3b5151d6f9d0fb749940a50c455ea` to `main` on `1086382/VoIP` and verified the remote ref. Its first parent is the pre-merge Git rollback reference `9aa1f7718277ddd606a2e1b9175ab8cd9a9fac54`. Its second parent is the preserved feature tip `3682ae54a0425a14f1d003df549ea5067776576c`. The merge tree exactly matched the feature tip. The remote feature, repair, V2 and archive branches retained their previous SHAs.
+- Verified in the isolated `VoIP/VoIP-v2-sms-main` worktree on Node 22.23.1. Both lockfile installs, all five frontend tests and the Vite production build passed. Rebuilt assets matched Git. The existing chunk-size advisory remains. The synthetic MongoDB smoke was not rerun because this environment has no `mongod`.
+- The merge and status update use Render's `[skip render]` marker. This session promoted the code on GitHub only. A future Render deployment requires separate authorization and verification of the currently live SHA before rollout.
+- For follow-up work, fetch the fork and use `fork/main` as the promoted baseline. The local `main` branch in this shared repository tracks upstream history. The original feature worktree and its local task briefs are preserved.
 
 ## December 8, 2026 — GitHub push validation
 
