@@ -934,6 +934,7 @@ exports.receiveSms = async (req, res) => {
 
       await Message.create(messageData2);
       global.io.to(settingCheck.user.toString()).emit("user_message", {
+        notificationId: sid ? `${settingCheck._id}:${sid}` : undefined,
         message: messageText,
         number: fromnumber,
         telnyx_number: toNumber,

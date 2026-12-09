@@ -105,7 +105,10 @@ async function main() {
   assert.equal(await messages.countDocuments({sid: inboundId}), 0);
   const event = once(client, 'user_message');
   await expect(await post('setting/receive-sms/telnyx', inbound, sign(inbound)), 200);
-  assert.equal((await event)[0].message, 'synthetic SMS');
+  const [incoming] = await event;
+  assert.equal(incoming.message, 'synthetic SMS');
+  assert.equal(incoming.type, 'receive');
+  assert.equal(incoming.notificationId, setting.insertedId + ':' + inboundId);
   assert.equal((await messages.findOne({sid: inboundId})).user.toString(), id.toString());
   const list = await (await expect(await post('setting/sms-number-list', {
     setting: setting.insertedId
