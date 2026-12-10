@@ -1,14 +1,19 @@
 <template>
   <p v-if="!panel?.profileId">Select a Telnyx profile to configure voice.</p>
+  <p v-else-if="panel.preferences.loading" role="status">Loading voice settings…</p>
   <p v-else-if="panel.preferences.error" role="alert">{{ panel.preferences.error }}</p>
-  <p v-else-if="!panel.preferences.available">Ask the server administrator to configure a Telnyx telephony credential for this profile.</p>
+  <div v-else-if="!panel.preferences.available" role="alert">
+    <p>{{ panel.preferences.unavailable || 'Voice configuration is unavailable for this profile.' }}</p>
+    <p>VoIP profile ID <code>{{ panel.profileId }}</code></p>
+  </div>
   <form v-else class="mt-2" @submit.prevent="save">
     <label class="form-check mb-2">
       <input v-model="enabled" type="checkbox" class="form-check-input" :disabled="saving">
       Enable voice calling
     </label>
-    <label class="form-label" :for="`voice-default-${fieldId}`">Default caller ID</label>
-    <select :id="`voice-default-${fieldId}`" v-model="callerId" class="form-select mb-2" :disabled="saving">
+    <p v-if="panel.preferences.callerIdWarning" role="status">{{ panel.preferences.callerIdWarning }}</p>
+    <label v-if="panel.preferences.callerIds.length" class="form-label" :for="`voice-default-${fieldId}`">Default caller ID</label>
+    <select v-if="panel.preferences.callerIds.length" :id="`voice-default-${fieldId}`" v-model="callerId" class="form-select mb-2" :disabled="saving">
       <option v-for="id in panel.preferences.callerIds" :key="id" :value="id">{{ id }}</option>
     </select>
     <button type="submit" class="btn btn-primary btn-sm me-2" :disabled="saving">Save</button>

@@ -7,7 +7,7 @@ const mountVoice = require('../app/routes/browser-voice.route');
 
 test('voice settings and token minting are owner-scoped and redact the server credential', async t => {
     process.env.COOKIE_KEY = 'test-key-used-only-by-the-voice-fixture';
-    const profileId = '000000000000000000000001';
+    const profileId = 'abcdef000000000000000001';
     const credentialId = '00000000-0000-0000-0000-000000000001';
     const number = '+12025550101';
     const apiKey = 'test-voice-credential';
@@ -15,7 +15,8 @@ test('voice settings and token minting are owner-scoped and redact the server cr
     const profile = { number, save: async () => {} };
     const app = express();
     const providerRequests = [];
-    let providerResponse = () => new Response(token);
+    let providerResponse = () => new Response(token, { status: 201 });
+    let config;
     app.use(express.json());
     mountVoice(app, {
         settings: {
@@ -24,7 +25,7 @@ test('voice settings and token minting are owner-scoped and redact the server cr
                     ? profile : null,
             }),
         },
-        getConfig: () => JSON.stringify({ [profileId]: { credentialId, apiKey } }),
+        getConfig: () => config,
         request: async (url, options) => {
             providerRequests.push({ url, options });
             return providerResponse();
@@ -43,6 +44,37 @@ test('voice settings and token minting are owner-scoped and redact the server cr
     assert.equal((await fetch(base)).status, 401);
     assert.equal((await fetch(base, { headers: { token: signed('other') } })).status, 404);
     assert.equal((await fetch(`${base}/token`, { method: 'POST', headers: { token: signed('other') } })).status, 404);
+    const read = async () => (await fetch(base, { headers })).json();
+    for (const [value, expected] of [
+        [undefined, /missing on the running server/],
+        ['{invalid-json', /valid JSON object/],
+        ['{}', /no entry/],
+        [JSON.stringify({ [profileId]: { credentialId: 'wrong', apiKey } }), /credentialId UUID/],
+        [JSON.stringify({ [profileId]: { credentialId } }), /needs an apiKey/],
+    ]) {
+        config = value;
+        const settings = await read();
+        assert.equal(settings.available, false);
+        assert.match(settings.unavailable, expected);
+        assert.ok(!JSON.stringify(settings).includes(apiKey));
+    }
+
+    // Credentials can register even when the stored profile has no usable caller ID.
+    const line = { credentialId: ` ${credentialId} `, apiKey: ` ${apiKey} ` };
+    config = JSON.stringify({ [` ${profileId.toUpperCase()} `]: line });
+    profile.number = '2025550101';
+    const inboundOnly = await read();
+    assert.equal(inboundOnly.available, true);
+    assert.deepEqual(inboundOnly.callerIds, []);
+    assert.match(inboundOnly.callerIdWarning, /To place calls/);
+    assert.equal((await save({ enabled: true, callerId: '' })).status, 200);
+    const inboundToken = await mint();
+    assert.equal(inboundToken.status, 200);
+    assert.deepEqual(await inboundToken.json(), { token, registrationId: credentialId });
+    assert.equal((await save({ enabled: false, callerId: '' })).status, 200);
+
+    profile.number = '+1 (202) 555-0101';
+    providerRequests.length = 0;
     assert.deepEqual(await (await fetch(base, { headers })).json(), {
         available: true, enabled: false, callerIds: [number], callerId: number,
     });
@@ -65,7 +97,7 @@ test('voice settings and token minting are owner-scoped and redact the server cr
     assert.ok(!(await denied.text()).includes(apiKey));
     providerResponse = () => new Response(apiKey);
     assert.equal((await mint()).status, 502);
-    for (let i = 0; i < 8; i++) await mint();
+    for (let i = 0; i < 7; i++) await mint();
     assert.equal((await mint()).status, 429);
     assert.equal((await save({ enabled: false, callerId: number })).status, 200);
 });

@@ -7,18 +7,40 @@ const objectId = /^[0-9a-f]{24}$/i;
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 function getLine(profileId, number, rawConfig) {
-    try {
-        const lines = JSON.parse(rawConfig || '{}');
-        const line = lines?.[profileId];
-        if (typeof line?.credentialId !== 'string' || !uuid.test(line.credentialId)
-            || typeof line.apiKey !== 'string' || !line.apiKey.trim()) return null;
-        const numbers = line.callerIds ?? [number];
-        if (!Array.isArray(numbers) || !numbers.length
-            || !numbers.every(id => typeof id === 'string' && e164.test(id))) return null;
-        return { credentialId: line.credentialId.toLowerCase(), apiKey: line.apiKey.trim(), callerIds: [...new Set(numbers)] };
-    } catch {
-        return null;
+    if (!rawConfig?.trim()) {
+        return { unavailable: "TELNYX_BROWSER_VOICE is missing on the running server." };
     }
+    let entries;
+    try {
+        const config = JSON.parse(rawConfig);
+        if (!config || typeof config !== "object" || Array.isArray(config)) throw new Error();
+        entries = Object.entries(config).filter(([id]) => id.trim().toLowerCase() === profileId);
+    } catch {
+        return { unavailable: "TELNYX_BROWSER_VOICE must be a valid JSON object keyed by VoIP profile ID." };
+    }
+    if (entries.length !== 1) {
+        return { unavailable: entries.length
+            ? "TELNYX_BROWSER_VOICE contains duplicate entries for this profile."
+            : "TELNYX_BROWSER_VOICE has no entry for this VoIP profile ID." };
+    }
+    const [, line] = entries[0];
+    const credentialId = typeof line?.credentialId === "string" ? line.credentialId.trim().toLowerCase() : "";
+    if (!uuid.test(credentialId)) {
+        return { unavailable: "This profile needs a credentialId UUID from the Telnyx telephony credential." };
+    }
+    const apiKey = typeof line?.apiKey === "string" ? line.apiKey.trim() : "";
+    if (!apiKey) {
+        return { unavailable: "This profile needs an apiKey in TELNYX_BROWSER_VOICE." };
+    }
+
+    const numbers = line.callerIds ?? [number];
+    const normalized = Array.isArray(numbers)
+        ? numbers.map(id => typeof id === "string" ? id.trim().replace(/[\s().-]/g, "") : "")
+        : [];
+    const callerIds = normalized.length && normalized.every(id => e164.test(id))
+        ? [...new Set(normalized)]
+        : [];
+    return { line: { credentialId, apiKey, callerIds } };
 }
 
 module.exports = (app, { settings = require('../model/setting.model'), request = fetch, getConfig = () => process.env.TELNYX_BROWSER_VOICE } = {}) => {
@@ -35,17 +57,21 @@ module.exports = (app, { settings = require('../model/setting.model'), request =
                 .select('number browser_voice_enabled browser_voice_caller_id');
             if (!profile) return res.status(404).json({ message: 'Voice profile unavailable.' });
             req.voiceProfile = profile;
-            req.voiceLine = getLine(id.toLowerCase(), profile.number, getConfig());
+            req.voiceConfig = getLine(id.toLowerCase(), profile.number, getConfig());
             next();
         } catch {
             res.status(500).json({ message: 'Voice settings are temporarily unavailable.' });
         }
     });
 
-    function preferences(profile, line) {
+    function preferences(profile, { line, unavailable }) {
         const callerIds = line?.callerIds ?? [];
         return {
             available: Boolean(line),
+            ...(unavailable && { unavailable }),
+            ...(line && !callerIds.length && {
+                callerIdWarning: "Incoming calls can connect. To place calls, set a valid international caller ID in TELNYX_BROWSER_VOICE.",
+            }),
             enabled: Boolean(line && profile.browser_voice_enabled),
             callerIds,
             callerId: callerIds.includes(profile.browser_voice_caller_id)
@@ -53,20 +79,22 @@ module.exports = (app, { settings = require('../model/setting.model'), request =
         };
     }
 
-    router.get('/:profileId', (req, res) => res.json(preferences(req.voiceProfile, req.voiceLine)));
+    router.get('/:profileId', (req, res) => res.json(preferences(req.voiceProfile, req.voiceConfig)));
 
     router.put('/:profileId', async (req, res) => {
         const { enabled, callerId } = req.body ?? {};
-        const { voiceProfile: profile, voiceLine: line } = req;
-        if (typeof enabled !== 'boolean' || (enabled && !line)
-            || (line && !line.callerIds.includes(callerId))) {
+        const { voiceProfile: profile, voiceConfig } = req;
+        const { line, unavailable } = voiceConfig;
+        if (enabled === true && !line) return res.status(409).json({ message: unavailable });
+        if (typeof enabled !== 'boolean'
+            || (line?.callerIds.length && !line.callerIds.includes(callerId))) {
             return res.status(400).json({ message: 'Select an authorized caller ID and verify voice setup.' });
         }
         try {
             profile.browser_voice_enabled = enabled;
-            profile.browser_voice_caller_id = line ? callerId : null;
+            profile.browser_voice_caller_id = line?.callerIds.length ? callerId : null;
             await profile.save();
-            res.json(preferences(profile, line));
+            res.json(preferences(profile, voiceConfig));
         } catch {
             res.status(500).json({ message: 'Voice settings could not be saved.' });
         }
@@ -80,9 +108,10 @@ module.exports = (app, { settings = require('../model/setting.model'), request =
     });
 
     router.post('/:profileId/token', limitTokens, async (req, res) => {
-        const { voiceProfile: profile, voiceLine: line } = req;
+        const { voiceProfile: profile, voiceConfig } = req;
+        const { line, unavailable } = voiceConfig;
         if (!line || !profile.browser_voice_enabled) {
-            return res.status(409).json({ message: 'Enable browser voice for this profile first.' });
+            return res.status(409).json({ message: unavailable ?? 'Enable browser voice for this profile first.' });
         }
         try {
             const response = await request(

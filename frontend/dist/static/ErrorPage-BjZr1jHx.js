@@ -1,0 +1,1 @@
+import{O as e,g as t,n,y as r}from"./index-CfBEGbu_.js";var i={},a={id:`error`};function o(n,i){return e(),r(`div`,a,[...i[0]||=[t(`main`,null,[t(`div`,{class:`container`},[t(`div`,{title:`404`,class:`errorPage`},`404`)])],-1)]])}var s=n(i,[[`render`,o]]);export{s as default};

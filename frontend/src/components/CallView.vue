@@ -37,6 +37,7 @@
     </div>
 
     <form v-else class="mb-3" @submit.prevent="dial">
+      <p v-if="activePreferences.callerIdWarning" role="status">{{ activePreferences.callerIdWarning }}</p>
       <label class="form-label" for="voice-number">Phone number</label>
       <input id="voice-number" v-model="number" class="form-control mb-2"
         type="tel" inputmode="tel" autocomplete="off" placeholder="+1 555 010 0200">
@@ -45,7 +46,7 @@
         <option v-for="id in activePreferences.callerIds" :key="id" :value="id">{{ id }}</option>
       </select>
       <div class="d-flex gap-2">
-        <button class="btn btn-success" type="submit" :disabled="state.status !== 'Connected' || !number">Call</button>
+        <button class="btn btn-success" type="submit" :disabled="state.status !== 'Connected' || !number || !callerId">Call</button>
         <button class="btn btn-outline-secondary" type="button" @click="number = number.slice(0, -1)">Backspace</button>
         <button class="btn btn-outline-secondary" type="button" @click="number = ''">Clear</button>
       </div>
@@ -82,7 +83,7 @@ const remoteAudio = ref(null);
 const now = ref(Date.now());
 const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#', '+'];
 const state = reactive({ status: 'Disconnected', error: '', callState: '', connectedProfile: null });
-const emptyPreferences = { available: false, enabled: false, callerIds: [], callerId: '', error: '' };
+const emptyPreferences = { available: false, enabled: false, callerIds: [], callerId: '', error: '', loading: false };
 const preferences = ref({ ...emptyPreferences });
 const activePreferences = ref({ ...emptyPreferences });
 const profileId = computed(() => props.profile?.type === 'telnyx' ? props.profile._id : null);
@@ -172,14 +173,14 @@ const voice = createBrowserVoice({
 
 watch(profileId, async id => {
   const sequence = ++loadSequence;
-  preferences.value = { ...emptyPreferences };
+  preferences.value = { ...emptyPreferences, loading: Boolean(id) };
   if (!id) return;
   ApiService.setHeader();
   try {
     const { data } = await ApiService.get('browser-voice', id);
-    if (sequence === loadSequence) preferences.value = { ...data, error: '' };
+    if (sequence === loadSequence) preferences.value = { ...emptyPreferences, ...data };
   } catch {
-    if (sequence === loadSequence) preferences.value.error = 'Voice settings could not be loaded.';
+    if (sequence === loadSequence) preferences.value = { ...emptyPreferences, error: 'Voice settings could not be loaded.' };
   }
 }, { immediate: true });
 
@@ -246,7 +247,7 @@ async function save(enabled, defaultCallerId) {
   try {
     const { data } = await ApiService.put(`browser-voice/${id}`, { enabled, callerId: defaultCallerId });
     if (state.connectedProfile === id && !data.enabled) void voice.disconnect();
-    if (id === profileId.value) preferences.value = { ...data, error: '' };
+    if (id === profileId.value) preferences.value = { ...emptyPreferences, ...data };
   } catch (error) {
     throw new Error(error.response?.data?.message ?? 'Voice settings could not be saved.');
   }

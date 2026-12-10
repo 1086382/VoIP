@@ -2,6 +2,12 @@
 
 Updated December 9, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
 
+## December 10, 2026 — Browser voice configuration and registration repair
+
+- The owner verified the Telnyx credential and key produced HTTP 201, while deployed Voice settings showed the generic unavailable message. GitHub's previous repair tip was `1212204`. The app previously gave the same message for missing or invalid configuration, unmatched profile IDs and unusable caller IDs, before any token request.
+- The server now reports the relevant configuration issue without returning secret values. It trims credential fields and matches profile IDs case-insensitively, with ambiguous matches rejected. Formatted international caller IDs are normalized. A valid credential can register with no usable caller ID, with outbound dialing disabled until a valid caller ID is configured. The UI displays the selected VoIP ID when configuration is unavailable and shows loading separately.
+- Verified the production build, eight frontend tests, backend tests for diagnostic cases, normalization and inbound-only token issuance with a mocked HTTP 201, and isolated MongoDB voice/profile save and signed SMS smoke checks. Chromium exercised Voice save and SDK Connected state against the real app endpoints using mocked Telnyx HTTP 201 and SDK events. Actual Render environment values, live registration, and inbound routing were not inspected or tested.
+
 ## December 10, 2026 — Profile Settings Get Number repair
 
 - The owner reported a generic “Error” from Get Number. The provider error handler returned an errors field while the generic UI expected message. The lookup also passed pasted credentials through unchanged and shared its behavior with automatic profile loading. The revised handler accepts trimmed credentials, reports sanitized missing credentials, provider rejection, rate limiting and temporary failure, and preserves the successful list response shape. Profile Settings shows lookup feedback inline and ignores stale results from older profiles or credentials.

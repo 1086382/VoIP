@@ -33,7 +33,7 @@ Set **TELNYX_BROWSER_VOICE** in the server's secret environment. The JSON keys a
 }
 ```
 
-`callerIds` is optional and defaults to the VoIP profile's E.164 phone number. List only numbers the corresponding Telnyx voice account is authorized to present. The app limits the UI to this list. Use Telnyx connection and Outbound Voice Profile controls to enforce carrier-side destination and identity policy because an issued browser token can authenticate independently of the VoIP UI.
+`callerIds` is optional and defaults to the VoIP profile's E.164 phone number. List only numbers the corresponding Telnyx voice account is authorized to present. The app limits the UI to this list. An unusable or missing caller ID leaves outbound dialing disabled while browser registration remains available. Use Telnyx connection and Outbound Voice Profile controls to enforce carrier-side destination and identity policy because an issued browser token can authenticate independently of the VoIP UI.
 
 Restart the app after changing its environment. In VoIP, select the matching profile, then use **Settings → Voice** to enable voice, choose the default caller ID, save and connect. Use **Phone** to make or manage calls and **Disconnect** to stop registration. The credentials are managed server-side. The application only stores the enable flag and default caller ID in MongoDB. The V2 key stays in the server's secret environment. Existing `CREDENTIALS_ENCRYPTION_KEY` settings still apply to existing VoIP credentials. Telnyx login tokens live in browser memory and nominally last 24 hours. VoIP refreshes idle registration before expiry and defers token renewal during calls. A copied token may be usable until expiry or provider-side credential revocation.
 
