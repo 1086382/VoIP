@@ -2,6 +2,12 @@
 
 Updated December 9, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
 
+## December 10, 2026 — Profile Settings number picker repair
+
+- The owner confirmed Get Number displayed Telnyx choices but selecting one left the input empty and Save returned “Please enter valid data.” The shared Telnyx/Twilio selector still used Vue 2's value/input contract. Updated it to Vue 3's modelValue/update:modelValue, emit the configured option value, and keep a mouse click from blurring the search field before selection. The picker also preserves keyboard selection.
+- Verified in headless Chromium against the production build with synthetic provider responses. Both keyboard and mouse selected numbers, and the Telnyx preflight and save requests received the chosen number and its matching provider ID. The production build, eight frontend unit tests, and the isolated MongoDB profile, voice settings and signed SMS smoke checks passed. The picker browser test mocked the provider-facing requests.
+- The verified repair is on `repair/profile-save`, based on `feature/sip-calling` and including the prior profile-name save fix. Commit messages carry `[skip render]` for a manual test deployment. Live provider configuration and Render deployment were outside the local checks.
+
 ## December 10, 2026 — Profile save investigation
 
 - Local branch `repair/profile-save` starts at `8eecdb7`, the published SIP feature. The legacy name-only save endpoint returned HTTP 200 with no profile data and started its database write without awaiting it. Reproduced the missing response with a synthetic profile on MongoDB. Both provider fallbacks now await the write, return the saved profile and scope the update to the authenticated owner.
