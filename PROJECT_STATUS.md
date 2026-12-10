@@ -1,6 +1,15 @@
 # VoIP V2 handoff
 
-Updated December 9, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
+Updated December 10, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
+
+## December 10, 2026 — Profile setup repairs integrated
+
+- The owner confirmed that Profile Settings and Voice settings now work in the web app. SIP calling still has unresolved functionality issues. Continue calling work on `feature/sip-calling`. The remaining symptoms, live call behavior, and deployed Render revision were not independently verified in this session.
+- `cdf8740` corrected legacy name-only saves that returned HTTP 200 before persistence and omitted the saved profile. Both provider paths now await the write, return the saved record, and enforce profile ownership.
+- `c8fa4f2` fixed the number selector's Vue 2 event binding. Mouse and keyboard selection now populate the form so Save has the chosen number and matching provider ID. This addresses the “Please enter valid data” failure caused by an empty selection.
+- `1212204` corrected the generic Get Number “Error” by surfacing sanitized lookup feedback, trimming pasted credentials, and ignoring stale responses. The precise provider response from the deployed failure was not captured.
+- `b26ca5b` separated browser registration from caller ID validation and distinguished invalid environment JSON from a missing profile entry or invalid credential fields. The owner observed a JSON parsing error during Render setup. `TELNYX_BROWSER_VOICE` accepts a raw JSON object keyed by the VoIP profile `_id`, including valid single-line JSON. Ordinary JSON whitespace is accepted. The Telnyx lookup uses the credential creation response's `data.id`. The owner independently verified a token request returned HTTP 201.
+- The handoff commit records the repairs on `repair/profile-save` and is integrated into `feature/sip-calling` by fast-forward. Reran the Vite production build, eight frontend tests, the backend voice test, and isolated MongoDB smoke checks for profile and voice persistence and signed SMS. The rebuilt bundle matched Git. There were no live carrier tests or Render changes during integration.
 
 ## December 10, 2026 — Browser voice configuration and registration repair
 
