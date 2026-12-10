@@ -614,46 +614,39 @@ exports.getSetting = async (req, res) => {
 };
 
 exports.getNumber = async (req, res) => {
+  const { type, api_key, twilio_sid, twilio_token } = req.body ?? {};
+  const clean = value => typeof value === "string" ? value.trim() : "";
+  const isTelnyx = type === "telnyx";
+  if (!isTelnyx && type !== "twilio") {
+    return res.status(400).json({ status: false, message: "Select Telnyx or Twilio first." });
+  }
+
+  const key = clean(api_key);
+  const sid = clean(twilio_sid);
+  const token = clean(twilio_token);
+  if (isTelnyx ? !key : !sid || !token) {
+    const message = isTelnyx ? "Enter your Telnyx API key first."
+      : "Enter your Twilio account SID and auth token first.";
+    return res.status(400).json({ status: false, message });
+  }
+
+  const provider = isTelnyx ? "Telnyx" : "Twilio";
   try {
-    if (req.body.type == "telnyx") {
-      let rules = {
-        api_key: "required",
-      };
-      let validation = new Validator(req.body, rules);
-      if (validation.passes()) {
-        var phoneNumber = await telnyx(req.body.api_key).phoneNumbers.list();
-        res.send({
-          status: true,
-          message: "Phone number list retrieved.",
-          data: phoneNumber,
-        });
-      } else {
-        res
-          .status(419)
-          .send({ status: false, errors: validation.errors, data: [] });
-      }
-    } else if (req.body.type == "twilio") {
-      let rules = {
-        twilio_sid: "required",
-        twilio_token: "required",
-      };
-      let validation = new Validator(req.body, rules);
-      if (validation.passes()) {
-        const client = new twilio(req.body.twilio_sid, req.body.twilio_token);
-        const numbers = await client.incomingPhoneNumbers.list();
-        res.send({
-          status: true,
-          message: "Phone number list retrieved.",
-          data: numbers,
-        });
-      } else {
-        res
-          .status(419)
-          .send({ status: false, errors: validation.errors, data: [] });
-      }
+    const numbers = isTelnyx
+      ? await telnyx(key).phoneNumbers.list()
+      : await new twilio(sid, token).incomingPhoneNumbers.list();
+    if (!Array.isArray(isTelnyx ? numbers?.data : numbers)) {
+      throw new Error("Unexpected phone number list");
     }
+    return res.json({ status: true, message: "Phone number list retrieved.", data: numbers });
   } catch (error) {
-    res.status(400).send({ status: false, errors: error.message, data: [] });
+    const status = Number(error.statusCode ?? error.status);
+    const message = status === 401 || status === 403
+      ? `${provider} rejected the number lookup. Check that the credentials are active and belong to the account that owns the numbers.`
+      : status === 429
+        ? `${provider} rate-limited the number lookup. Wait a moment and try again.`
+        : `Could not retrieve phone numbers from ${provider}. Try again shortly.`;
+    return res.status(502).json({ status: false, message });
   }
 };
 

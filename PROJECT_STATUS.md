@@ -2,6 +2,12 @@
 
 Updated December 9, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
 
+## December 10, 2026 — Profile Settings Get Number repair
+
+- The owner reported a generic “Error” from Get Number. The provider error handler returned an errors field while the generic UI expected message. The lookup also passed pasted credentials through unchanged and shared its behavior with automatic profile loading. The revised handler accepts trimmed credentials, reports sanitized missing credentials, provider rejection, rate limiting and temporary failure, and preserves the successful list response shape. Profile Settings shows lookup feedback inline and ignores stale results from older profiles or credentials.
+- Verified in Chromium against the production bundle and a loopback app using isolated MongoDB and a mocked Telnyx SDK. The real lookup endpoint handled a rejected key and empty results, then returned numbers on retry with whitespace around the fixture key. The browser picker and Save sent the chosen number and matching provider ID to mocked preflight and save endpoints. The production build, eight frontend tests, backend voice test and isolated MongoDB smoke checks passed.
+- This repair is on `repair/profile-save` for an owner-run Render test. The exact provider response from the user's deployed service is unverified. No live account request or deployment was performed.
+
 ## December 10, 2026 — Profile Settings number picker repair
 
 - The owner confirmed Get Number displayed Telnyx choices but selecting one left the input empty and Save returned “Please enter valid data.” The shared Telnyx/Twilio selector still used Vue 2's value/input contract. Updated it to Vue 3's modelValue/update:modelValue, emit the configured option value, and keep a mouse click from blurring the search field before selection. The picker also preserves keyboard selection.

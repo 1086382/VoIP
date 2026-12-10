@@ -180,6 +180,9 @@
     <b-modal ref="my-modal" id="modal-1" size="lg" title="Settings" no-footer>
       <theme-button id-hide="false" />
       <form @submit.prevent="handleSubmit" class="ml-2 mr-2">
+        <p v-if="numberLookup[selected]?.message" role="status" class="text-danger mt-2">
+          {{ numberLookup[selected].message }}
+        </p>
         <b-form-radio-group
           id="btn-radios-2"
           v-model="selected"
@@ -297,10 +300,11 @@
                   class="dark-mode btn btn-secondary btn-sm"
                   type="button"
                   id="get-number"
+                  :disabled="numberLookup.telnyx.loading"
                   @click="getNumbers('telnyx')"
                 >
                   <b-icon icon="telephone-plus" aria-hidden="true"></b-icon>
-                  Get Number
+                  {{ numberLookup[selected].loading ? "Loading numbers…" : "Get Number" }}
                 </button>
               </div>
               <div class="col col-lg-6 m-auto">
@@ -432,10 +436,11 @@
                   class="dark-mode btn btn-secondary btn-sm"
                   type="button"
                   id="get-number-twilio"
+                  :disabled="numberLookup.twilio.loading"
                   @click="getNumbers('twilio')"
                 >
                   <b-icon icon="telephone-plus" aria-hidden="true"></b-icon>
-                  Get Number
+                  {{ numberLookup[selected].loading ? "Loading numbers…" : "Get Number" }}
                 </button>
               </div>
               <div class="col col-lg-6 m-auto">
@@ -507,6 +512,7 @@
 </template>
 
 <script>
+import ApiService from '@/core/services/api.service';
 import useVuelidate from '@vuelidate/core'
 import { useId } from 'vue';
 import ThemeButton from "@/components/ThemeButton.vue";
@@ -555,6 +561,10 @@ export default {
       access_token: null,
       activeProfile: null,
       headers: null,
+      numberLookup: {
+        telnyx: { loading: false, message: "", request: 0 },
+        twilio: { loading: false, message: "", request: 0 },
+      },
       tNumbers: [],
       twilioNumbers: [],
       activeItem: null,
@@ -773,8 +783,8 @@ export default {
             if (response.data.number) {
               // this.socket.emit('join_channel', this.user.number)
             }
-            this.getNumbers(response.data.type);
             this.selected = response.data.type;
+            this.getNumbers(response.data.type, false);
           }
         })
         .catch(e => {
@@ -902,32 +912,46 @@ export default {
           }
         });
     },
-    getNumbers(type) {
-      const { telnyx_public_key, ...settings } = this.user;
-      settings.type = type;
-      var request = {
-        data: settings,
-        url: "setting/get-number"
-      };
-      if (type === "telnyx") {
-        this.tNumbers = [];
-      } else {
-        this.twilioNumbers = [];
+    async getNumbers(type, showFeedback = true) {
+      const lookup = this.numberLookup[type];
+      if (!lookup) return;
+      const telnyx = type === "telnyx";
+      const profile = this.user;
+      const list = telnyx ? "tNumbers" : "twilioNumbers";
+      const request = ++lookup.request;
+      lookup.loading = false;
+      lookup.message = "";
+      this[list] = [];
+      const values = telnyx ? ["api_key"] : ["twilio_sid", "twilio_token"];
+      const payload = { type };
+      for (const field of values) {
+        payload[field] = profile[field]?.trim() || "";
       }
-      this.$store
-        .dispatch(post, request)
-        .then(response => {
-          if (response) {
-            if (type === "telnyx") {
-              this.tNumbers = response.data.data;
-            } else {
-              this.twilioNumbers = response.data;
-            }
-          }
-        })
-        .catch(e => {
-          console.log(e);
-        });
+      if (values.some(field => !payload[field])) {
+        if (showFeedback) lookup.message = telnyx ? "Enter your Telnyx API key first."
+          : "Enter your Twilio account SID and auth token first.";
+        return;
+      }
+
+      const isCurrent = () => request === lookup.request && this.user === profile
+        && values.every(field => (profile[field]?.trim() || "") === payload[field]);
+      lookup.loading = true;
+      ApiService.setHeader();
+      try {
+        const { data } = await ApiService.post("setting/get-number", payload);
+        const numbers = telnyx ? data.data?.data : data.data;
+        if (!Array.isArray(numbers)) throw new Error("Unexpected phone number list");
+        if (isCurrent()) {
+          this[list] = numbers;
+          if (showFeedback && !numbers.length) lookup.message = "No phone numbers were returned for this account.";
+        }
+      } catch (error) {
+        if (isCurrent() && showFeedback) {
+          lookup.message = error.response?.data?.message || "Could not load phone numbers. Try again shortly.";
+        }
+      } finally {
+        if (request === lookup.request) lookup.loading = false;
+      }
     },
     handleSubmit(e) {
       if (this.user._id !== this.activeProfile?._id) return;
