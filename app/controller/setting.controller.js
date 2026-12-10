@@ -382,14 +382,15 @@ exports.create = async (req, res) => {
           if (user) {
             var firstSettingCheck = await Setting.findOne({
               _id: { $eq: req.body.setting },
+              user: { $eq: req.user.id },
             });
             if (firstSettingCheck) {
               firstSettingCheck.profile = req.body.profile;
-              firstSettingCheck.save();
+              const savedProfile = await firstSettingCheck.save();
               res.send({
                 status: true,
                 message: "setting saved!",
-                data: settingCheck,
+                data: savedProfile,
               });
             } else {
               res
@@ -547,14 +548,15 @@ exports.create = async (req, res) => {
           if (user) {
             var firstSettingCheck = await Setting.findOne({
               _id: { $eq: req.body.setting },
+              user: { $eq: req.user.id },
             });
             if (firstSettingCheck) {
               firstSettingCheck.profile = req.body.profile;
-              firstSettingCheck.save();
+              const savedProfile = await firstSettingCheck.save();
               res.send({
                 status: true,
                 message: "setting saved!",
-                data: settingCheck,
+                data: savedProfile,
               });
             } else {
               res

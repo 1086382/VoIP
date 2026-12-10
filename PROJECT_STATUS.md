@@ -2,6 +2,12 @@
 
 Updated December 9, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
 
+## December 10, 2026 — Profile save investigation
+
+- Local branch `repair/profile-save` starts at `8eecdb7`, the published SIP feature. The legacy name-only save endpoint returned HTTP 200 with no profile data and started its database write without awaiting it. Reproduced the missing response with a synthetic profile on MongoDB. Both provider fallbacks now await the write, return the saved profile and scope the update to the authenticated owner.
+- Downloaded and checksum-verified MongoDB Community 8.0.40 from MongoDB's Debian package repository and extracted the server executable to `/home/codex/.local/voip-mongo/usr/bin/mongod`. This binary ran locally on Fedora 45 with a libcurl version-information warning. The test instance used a fresh temporary data directory and a loopback port. No system package or daemon was installed.
+- Verified legacy name-only saves for both provider branches, owner isolation, and Voice enable/disable and caller ID persistence after a fresh GET. The signed SMS smoke and backend voice test passed. Tests used synthetic profiles and made no live provider requests. The user's deployed save symptom has not been reproduced. The exact screen, Save response and deployed revision are needed to identify any additional issue. The repair is local.
+
 ## December 9, 2026 — Browser calling implemented
 
 - The owner approved token-based WebRTC. Development is in `VoIP/VoIP-v2-sip-feature` on `feature/sip-calling`, based on the fork's `62fa597` main. See [VOICE.md](VOICE.md) for account configuration, deployment, rollback context in [LOCAL-V2.md](LOCAL-V2.md), and the manual acceptance matrix.

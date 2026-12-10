@@ -66,6 +66,15 @@ async function main() {
   const setting = await mongoose.connection.collection('settings').insertOne({
     number, type: 'telnyx', user: id
   });
+  for (const type of ['telnyx', 'twilio']) {
+    const profile = `Synthetic profile via ${type}`;
+    const saved = await expect(await post('setting/create', {
+      type, profile, setting: setting.insertedId,
+    }, { token: login.token }), 200);
+    assert.equal((await saved.json()).data.profile, profile);
+    const stored = await mongoose.connection.collection('settings').findOne({ _id: setting.insertedId });
+    assert.equal(stored.profile, profile);
+  }
   function sign(body) {
     const timestamp = String(Math.floor(Date.now()/1000));
     return {
