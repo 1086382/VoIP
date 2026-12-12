@@ -1,6 +1,12 @@
 # VoIP V2 handoff
 
-Updated December 9, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
+Updated December 12, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
+
+## December 12, 2026 — Clean profile repairs ready for GitHub testing
+
+- Branch `repair/profile-settings-clean` starts at fork main `62fa597`. Ported source from `cdf8740`, `c8fa4f2` and `1212204`. Both providers now await owner-scoped profile renames, use Vue 3 number selection and show sanitized lookup feedback while ignoring stale replies. Rebuilt Vite assets from this branch. No SIP branch dependencies, voice changes or generated bundles were imported. Existing main calling code remains.
+- Node 22.23.4 lockfile installs, production build (existing chunk size warning), five frontend tests and `node --test test/profile-lookup.test.cjs` passed. Mocked both providers for empty lists, credential trimming, missing inputs, rejection, throttling and temporary errors. The isolated MongoDB 8.0.40 smoke passed including both provider renames, cross-owner rejection, signed inbound SMS and delivery status.
+- A temporary jsdom component check passed click and keyboard selection with both provider field formats. Chromium lacked system libraries. Full browser behavior, live providers and Render remain unverified. Next test Get Number, selection, save and reload in a browser on the testing branch. No deployment or main change authorized.
 
 ## December 9, 2026 — SMS notification merge to main
 

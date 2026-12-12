@@ -95,6 +95,19 @@ async function main() {
   const twilioProfile = await settings.insertOne({
     number: '+12025550198', type: 'twilio', user: id
   });
+  for (const [type, record] of [['telnyx', setting], ['twilio', twilioProfile]]) {
+    const profile = `Synthetic profile via ${type}`;
+    await expect(await post('setting/create', {
+      type, profile, setting: otherOwner.insertedId,
+    }, auth), 400);
+    assert.equal((await settings.findOne({ _id: otherOwner.insertedId })).profile, undefined);
+    const saved = await expect(await post('setting/create', {
+      type, profile, setting: record.insertedId,
+    }, auth), 200);
+    assert.equal((await saved.json()).data.profile, profile);
+    const stored = await settings.findOne({ _id: record.insertedId });
+    assert.equal(stored.profile, profile);
+  }
   await expect(await post(keyRoute, {...input, setting: otherOwner.insertedId}, auth), 404);
   await expect(await post(keyRoute, {...input, setting: twilioProfile.insertedId}, auth), 404);
   await expect(await post(keyRoute, {...input, telnyx_public_key: ' ' + signingKey + ' '}, auth), 200);

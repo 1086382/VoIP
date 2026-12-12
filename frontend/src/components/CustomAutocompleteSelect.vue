@@ -1,8 +1,9 @@
 <template>
-  <div class="custom-select" :class="{ 'is-empty': options.length === 0 }" @click="toggleDropdown">
-    <div class="selected-option" :class="{ placeholder: !selectedOption[labelProp] }">
+  <div class="custom-select" :class="{ 'is-empty': options.length === 0 }">
+    <button type="button" class="selected-option" :class="{ placeholder: !selectedOption[labelProp] }"
+      :disabled="!options.length" :aria-expanded="showDropdown" @click="toggleDropdown">
       {{ selectedOption[labelProp] || (options.length ? 'Select a number' : 'Numbers will populate here') }}
-    </div>
+    </button>
     <div class="dropdown" v-if="showDropdown">
       <input
         v-model="searchTerm"
@@ -17,6 +18,7 @@
           v-for="(option, index) in filteredOptions"
           :key="option[valueProp]"
           :class="{ 'highlighted': index === highlightedIndex }"
+          @mousedown.prevent
           @click="selectOption(option)"
         >
           {{ option[labelProp] }}
@@ -28,12 +30,13 @@
 
 <script>
 export default {
+  emits: ['update:modelValue'],
   props: {
     options: {
       type: Array,
       required: true
     },
-    value: {
+    modelValue: {
       required: true
     },
     labelProp: {
@@ -55,20 +58,13 @@ export default {
   },
   computed: {
     selectedOption() {
-      return this.options.find(option => option[this.valueProp] === this.value) || {};
-    },
-    selectedValue: {
-      get() {
-        return this.value;
-      },
-      set(newValue) {
-        this.$emit('input', newValue);
-      },
+      return this.options.find(option => option[this.valueProp] === this.modelValue) || {};
     },
   },
   methods: {
     filterOptions() {
       this.showDropdown = true;
+      this.highlightedIndex = -1;
       this.filteredOptions = this.options.filter(option =>
         option[this.labelProp].toLowerCase().includes(this.searchTerm.toLowerCase())
       );
@@ -78,25 +74,20 @@ export default {
       this.filteredOptions = this.options;
     },
     hideOptions() {
-      setTimeout(() => {
-        this.showDropdown = false;
-      }, 2000);
-    },
-    onSelectOption() {
-      this.searchTerm = '';
-      this.filterOptions();
+      this.showDropdown = false;
+      this.highlightedIndex = -1;
     },
     selectOption(option) {
+      this.$emit('update:modelValue', option[this.valueProp]);
       this.hideOptions();
-
-      this.searchTerm = option[this.labelProp];
-      this.selectedValue = option[this.labelProp];
-      // this.$emit("onSelectOption", option);
     },
     toggleDropdown() {
-      this.showDropdown = !this.showDropdown;
       if (this.showDropdown) {
-        this.$nextTick(() => this.$refs.autocompleteInput.focus());
+        this.hideOptions();
+      } else {
+        this.searchTerm = '';
+        this.showAllOptions();
+        this.$nextTick(() => this.$refs.autocompleteInput?.focus());
       }
     },
     handleKeyDown(event) {
@@ -108,6 +99,11 @@ export default {
         case 'ArrowUp':
           event.preventDefault();
           this.highlightPreviousOption();
+          break;
+        case 'Escape':
+          event.preventDefault();
+          event.stopPropagation();
+          this.hideOptions();
           break;
         case 'Enter':
           event.preventDefault();
@@ -147,6 +143,8 @@ export default {
 }
 
 .selected-option {
+  width: 100%;
+  text-align: left;
   min-height: 20px;
   padding: 10px 14px;
   border: 1px solid var(--border);
