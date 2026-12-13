@@ -1,1 +1,0 @@
-import{E as e,_ as t,m as n,n as r}from"./index-DN2aoru4.js";var i={},a={id:`error`};function o(r,i){return e(),t(`div`,a,[...i[0]||=[n(`main`,null,[n(`div`,{class:`container`},[n(`div`,{title:`404`,class:`errorPage`},`404`)])],-1)]])}var s=r(i,[[`render`,o]]);export{s as default};

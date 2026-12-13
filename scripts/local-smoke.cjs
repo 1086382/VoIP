@@ -131,8 +131,50 @@ async function main() {
     number: list[0], profile: setting.insertedId
   }, auth), 200)).json();
   assert.equal(conversation.find(message => message.sid === inboundId).message, 'synthetic SMS');
+  const { parseCsv, contactIndex, displayName } = require('../frontend/src/contacts.mjs');
+  const contacts = mongoose.connection.collection('contacts');
+  const before = await messages.findOne({sid: inboundId});
+  const foreign = await contacts.insertOne({user: new mongoose.Types.ObjectId(), first_name: 'Other', number: from});
+  await expect(await post('contact/delete', {contact_id: foreign.insertedId}, auth), 404);
+  const rows = parseCsv('first_name,last_name,number,note\nAlex,Rivera,(202) 555-0104,"Example, only"\nDuplicate,,+12025550104,\nBad,,abc,\nMissing,row\nSam,,+442079460123,');
+  const importRows = async () => (await expect(await post('contact/multiple-add', {contacts: rows}, auth), 200)).json();
+  assert.deepEqual((await importRows()).data, {imported: 2, duplicate: 1, invalid: 2, overLimit: 0});
+  assert.equal((await importRows()).data.imported, 0);
+  const book = async () => (await (await expect(await fetch(origin + '/api/contact/get-all', {headers: auth}), 200)).json()).data;
+  const initial = await book();
+  assert.equal(initial.length, 2);
+  const selected = initial.find(c => c.number === from);
+  assert.equal(selected.note, 'Example, only');
+  assert.equal(displayName(contactIndex(initial, String(id)), list[0]._id), 'Alex Rivera');
+  const target = {contact_id: selected._id};
+  await expect(await post('contact/update', {...target, first_name: 'New', number: from}, auth), 200);
+  assert.equal(displayName(contactIndex(await book(), String(id)), from), 'New');
+  await expect(await post('contact/delete', target, auth), 200);
+  assert.equal((await book()).length, 1);
+  assert.deepEqual(await messages.findOne({sid: inboundId}), before);
+  await expect(await post('contact/create', {first_name: 'Again', number: from}, auth), 200);
+  assert.deepEqual(await messages.findOne({sid: inboundId}), before);
+  const batch = Array.from({length: 499}, (_, i) => ({
+    first_name: 'Synthetic', number: '+1202556' + String(i).padStart(4, '0')
+  }));
+  const concurrent = await Promise.all([1, 2].map(async () =>
+    (await expect(await post('contact/multiple-add', {contacts: batch}, auth), 200)).json()
+  ));
+  assert.equal(concurrent.reduce((sum, result) => sum + result.data.imported, 0), 498);
+  assert.equal(concurrent.reduce((sum, result) => sum + result.data.overLimit, 0), 2);
+  assert.equal((await book()).length, 500);
+  console.log('PASS CSV import, duplicates, owner isolation, rename, deletion and unchanged SMS');
 
-  await messages.insertOne({sid: outboundId, user: id, setting: setting.insertedId, type: 'send', status: 'sent'});
+  await messages.insertOne({
+    sid: outboundId, user: id, setting: setting.insertedId, type: 'send', status: 'sent',
+    number: from, telnyx_number: number, created_at: new Date(), contact: foreign.insertedId
+  });
+  const inbox = async profile => (await expect(await post('setting/sms-number-list', {setting: profile}, auth), 200)).json();
+  const [sent] = await inbox(setting.insertedId);
+  assert.equal(sent.type, 'send');
+  assert.equal(sent.contact, undefined);
+  assert.equal(displayName(contactIndex(await book(), String(id)), sent._id), 'Again');
+  assert.deepEqual(await inbox(twilioProfile.insertedId), []);
   const delivery = JSON.stringify({data: {payload: {
     id: outboundId, from: {phone_number: number}, to: [{phone_number: from, status: 'delivered'}]
   }}});

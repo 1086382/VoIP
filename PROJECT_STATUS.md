@@ -2,6 +2,30 @@
 
 Updated December 13, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
 
+## December 13, 2026 — Contact management and messaging names
+
+- Resume in `VoIP/VoIP-v2-app-cleanup` on `repair/app-cleanup`. Started clean at `380c493`, the previous GUI cleanup commit, matching the cached fork branch. The workspace-level handoff still describes the earlier main promotion. This batch is local only. No main change, push, deployment or carrier test.
+- Contacts now opens Import with a downloadable example. Papa Parse handles quotes and export round trips. Invalid headers and broken quoting stop the file. Bad rows, duplicate numbers and rows exceeding 500 are counted separately. Existing contacts win. Concurrent create, edit and import checks are serialized per owner within one Node process. Multiple server processes would need additional coordination. No schema change.
+- Removed the sole caller and route for bulk deletion. Account closure still has its independent cleanup. Both individual delete controls confirm the stored name and number and use owner-scoped deletion. Contact creation no longer updates historical SMS.
+- Both SMS directions store the other party in `number`. The account address book is shared across that account's profiles. Inbox reads remain scoped by account and profile. The list, search and open chat use the current account's normalized number map. Unmatched or ambiguous entries show the number. Bare ten-digit numbers assume +1. Use explicit +country codes elsewhere. Changes in another tab require refreshing.
+- Verified locally with Node 22.23.4, both lockfile installs, eight frontend tests, two provider tests, Vite build and fresh loopback MongoDB 8.0.40 smoke. Covered malformed and repeated CSV rows, simultaneous imports at capacity, cross-owner deletion rejection, stale foreign references, profile isolation, inbound and outbound lookups, rename and unchanged SMS after deletion and recreation. Temporary jsdom test with mocked modal, store and confirmation covered add, import, cancel and confirmed deletion.
+- ESLint 7 with the repository config passed new helpers, unit tests and Contact.vue. Dashboard and NumberList retain 766 findings combined, down from 798 with no increases by file, rule and message. Vite still warns about chunk size. Real browser layout and native file selection remain unverified.
+
+### Manual checklist for an isolated browser and synthetic account
+
+1. Open Contacts on desktop and mobile. Verify Import replaces bulk deletion. Download the sample or save this UTF-8 CSV.
+
+```csv
+first_name,last_name,number,note
+Alex,Rivera,+12025550123,"Example, only"
+Sam,Lee,+442079460123,
+```
+
+2. Import twice. Verify two additions then two duplicates. Export and reimport. Check the comma in the note. Try a missing first name, an invalid phone and a broken quote. Verify counts or file errors and unchanged existing records.
+3. Open an isolated conversation with synthetic inbound and outbound records for (202) 555-0123. Verify Alex Rivera in the inbox, search and chat. Rename Alex and check both views immediately. Check an unmatched number, another profile's inbox and a separate account.
+4. Open the pencil editor. Verify Add Multiple is absent. Cancel Delete and check the record remains. Confirm Delete for the named contact and verify number fallback, preserved SMS after reload and Sam still present. Add a contact again from the chat.
+5. Obtain separate authorization for any push or deployment.
+
 ## December 13, 2026 — Local GUI cleanup
 
 - Resume on `repair/app-cleanup` in `VoIP/VoIP-v2-app-cleanup`. The clean main worktree and GitHub fork main matched `7dfae456072b29dc9bbb645de7e8a508af89b848` before branching. No merge, push, deployment or live tests.

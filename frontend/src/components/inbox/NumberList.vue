@@ -88,7 +88,6 @@
           type="text"
           class="input-search"
           v-model="query"
-          @keyup="searchContact()"
           placeholder="Search"
         />
       </div>
@@ -151,10 +150,7 @@
         ></b-icon>
         <div class="d-flex justify-content-between w-100" style="min-width: 0">
           <div class="contact-preview align-items-center">
-            <h1 v-if="item.contact" class="font-name text-truncate lh-sm mb-0">
-              {{ item.contact.first_name }} {{ item.contact.last_name }}
-            </h1>
-            <h1 v-else class="font-name text-truncate lh-sm mb-0">{{ item._id }}</h1>
+            <h1 class="font-name text-truncate lh-sm mb-0">{{ displayName(names, item._id) }}</h1>
           </div>
 
           <div class="align-self-center text-end me-3">
@@ -512,6 +508,7 @@
 </template>
 
 <script>
+import { displayName } from '@/contacts.mjs'
 import ApiService from '@/core/services/api.service';
 import useVuelidate from '@vuelidate/core'
 import { useId } from 'vue';
@@ -525,6 +522,7 @@ import { EventBus, listenToAppEvent } from "@/event-bus";
 import CustomAutocompleteSelect from "../CustomAutocompleteSelect.vue";
 
 export default {
+  props: { names: Map },
   setup() { return { v$: useVuelidate(), telnyxKeyInputId: useId() } },
   components: {
     ProfileView,
@@ -553,7 +551,7 @@ export default {
       submitted: false,
       messageListLoader: true,
       numbers: [],
-      search_numbers: [],
+      contactRequest: 0,
       baseurl: "",
       userdata: null,
       access_token: null,
@@ -581,11 +579,13 @@ export default {
     'user.twilio_number': 'resetCallOverride'
   },
   computed: {
-    filteredNumbers() {
-      if (this.listFilter === "unread") {
-        return this.search_numbers.filter(item => item.isview > 0);
-      }
-      return this.search_numbers;
+    filteredNumbers () {
+      const query = (this.query || '').trim().toLowerCase()
+      return this.numbers.filter(item => {
+        if (this.listFilter === 'unread' && !item.isview) return false
+        return [item._id, displayName(this.names, item._id), item.message]
+          .some(value => String(value || '').toLowerCase().includes(query))
+      })
     }
   },
   validations: {
@@ -634,17 +634,6 @@ export default {
       // console.log(data)
       // this.getOneProfile()
     });
-    listenToAppEvent("contactAdded", number => {
-      this.getNumberList();
-      setTimeout(() => {
-        if (number === "delete" || this.activeItem?._id === number) {
-          var numberClass = document.getElementsByClassName(`activeChat`);
-          if (numberClass.length > 0) {
-            numberClass[0].click();
-          }
-        }
-      }, 1500);
-    });
   },
   methods: {
     resetCallOverride () {
@@ -655,22 +644,9 @@ export default {
       $this.getOneProfile();
       $this.refreshProfile();
     },
-    searchContact() {
-      // console.log(this.numbers)
-      var search = new RegExp(this.query, "i");
-      this.search_numbers = this.numbers.filter(item => {
-        if (search.test(item._id)) {
-          return search.test(item._id);
-        } else if (item.contact && search.test(item.contact.first_name)) {
-          return search.test(item.contact.first_name);
-        } else if (item.contact && search.test(item.contact.last_name)) {
-          return search.test(item.contact.last_name);
-        } else if (search.test(item.message)) {
-          return search.test(item.message);
-        }
-      });
-    },
+    displayName,
     onaddContact() {
+      const version = ++this.contactRequest
       var request = {
         url: "contact/get-all"
       };
@@ -678,9 +654,9 @@ export default {
       this.$store
         .dispatch(get, request)
         .then(data => {
-          if (data) {
-            this.contacts = data.data;
-            this.$emit("onaddContact", data.data);
+          if (data && version === this.contactRequest) {
+            this.contacts = data.data.filter(contact => contact.user === this.userdata?._id)
+            this.$emit('onaddContact', this.contacts)
           }
         })
         .catch(e => {
@@ -745,6 +721,7 @@ export default {
     },
     getNumberList() {
       this.numbers = [];
+      const profileId = this.activeProfile?._id
       if (!this.userdata || !this.activeProfile?._id) return;
       var request = {
         data: { user: this.userdata._id, setting: this.activeProfile._id },
@@ -753,10 +730,9 @@ export default {
       this.$store
         .dispatch(post, request)
         .then(response => {
-          if (response) {
+          if (response && this.activeProfile?._id === profileId) {
             this.numbers = response;
             this.messageListLoader = false;
-            this.searchContact();
           }
         })
         .catch(e => {

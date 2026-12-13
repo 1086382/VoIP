@@ -28,7 +28,7 @@
           <b-icon @click="hide" icon="x" scale="1"></b-icon>
         </b-button>
         <number-list
-          ref="numberList"
+          ref="numberList" :names="names"
           @onaddContact="onaddContact"
           @activeChat="activeProfileView"
           @clicked="onClickChild"
@@ -37,7 +37,7 @@
     </b-offcanvas>
     <section class="col-auto col-md-4 d-none d-sm-block">
       <number-list
-        ref="numberList"
+        ref="numberList" :names="names"
         @onaddContact="onaddContact"
         @activeChat="activeProfileView"
         @clicked="onClickChild"
@@ -61,15 +61,7 @@
         ></b-icon>
         <div class="chat-name">
           <h1 class="font-name" v-if="activeChat">
-            <div
-              class="d-flex align-items-start align-self-center"
-              v-if="activeChat.contact"
-            >
-              <div class="mt-2 ml-4">
-                {{ activeChat.contact.first_name }}
-                {{ activeChat.contact.last_name }}
-              </div>
-            </div>
+            <div v-if="hasContact">{{ chatName }}</div>
             <div class="d-flex align-items-start align-self-center">
               <div class="mt-2 ml-4">{{ activeChat._id }}</div>
               &nbsp;&nbsp;&nbsp;
@@ -77,7 +69,7 @@
                 style="cursor: copy"
                 title="Add Contact"
                 @click="addContact(activeChat._id)"
-                v-if="!activeChat.contact"
+                v-if="!hasContact"
               >
                 <b-icon
                   font-scale="1.5"
@@ -345,6 +337,7 @@
   </div>
 </template>
 <script>
+import { contactIndex, displayName } from '@/contacts.mjs'
 import useVuelidate from '@vuelidate/core'
 import { required } from "@vuelidate/validators";
 import NumberList from "./inbox/NumberList.vue";
@@ -422,14 +415,20 @@ export default {
     this.socket?.disconnect();
     this.smsNotifications?.close();
   },
+  computed: {
+    names () {
+      return contactIndex(this.contacts, this.userdata?._id)
+    },
+    chatName () {
+      return displayName(this.names, this.activeChat?._id)
+    },
+    hasContact () {
+      return this.chatName !== this.activeChat?._id
+    }
+  },
   mounted: function () {
     listenToAppEvent("toggleLoader", () => {
       this.toggleLoader();
-    });
-    listenToAppEvent("contactAdded", (number) => {
-      if (this.activeChat?._id === number) {
-        this.showChat(this.activeChat);
-      }
     });
     listenToAppEvent("changeProfile2", () => {
       this.activeChat = null;
@@ -532,8 +531,8 @@ export default {
       // console.log(e.target.value)
     },
     onaddContact(data) {
-      this.contacts = data;
-      this.formatecontact(data);
+      this.contacts = data.filter(contact => contact.user === this.userdata?._id)
+      this.formatecontact(this.contacts)
     },
     formatecontact(contacts) {
       var arrContact = [];

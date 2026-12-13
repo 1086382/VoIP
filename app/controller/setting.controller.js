@@ -1068,7 +1068,6 @@ exports.getNumberList = async (req, res) => {
           message: { $first: "$message" },
           id: { $first: "$_id" },
           created_at: { $first: "$created_at" },
-          contact: { $first: "$contact" },
           message_type: { $first: "$datatype" },
           type: { $first: "$type" },
           telnyx_number: { $first: "$telnyx_number" },
@@ -1081,7 +1080,6 @@ exports.getNumberList = async (req, res) => {
         },
       },
     ]);
-    await Message.populate(message, { path: "contact" });
     message.sort(function (a, b) {
       return b.created_at - a.created_at;
     });
