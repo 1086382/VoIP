@@ -17,8 +17,8 @@
     ],
     "scope": "/",
     "start_url": "/",
-    "background_color": "#000000",
-    "theme_color": "#000000",
+    "background_color": "#F4F5F7",
+    "theme_color": "#35658A",
     "display": "standalone",
     "description": "VoIP Suite Web App"
   }

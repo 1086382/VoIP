@@ -2,6 +2,20 @@
 
 Updated December 13, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
 
+## December 13, 2026 — Steel Blue accepted for repair/app-cleanup
+
+- Resume in `VoIP/VoIP-v2-app-cleanup` on `repair/app-cleanup`. The owner approved merging `testing/steel-blue` and pushing the repair branch to `1086382/VoIP`. Both local tips matched GitHub before merging. The first parent is `48c3949` and the second is `09a9a22`.
+- The combined testing commit overlapped the earlier contrast changes. Resolved CSS, test and handoff conflicts with the approved testing versions and regenerated Vite assets. The complete staged tree matched `09a9a22` before adding this entry. Only this handoff differs.
+- Node 22.23.4 build passed with the existing chunk warning. All ten frontend and two provider tests passed. Browser and database checks below are from the identical testing build. They were not repeated during the merge. The intermittent smoke ordering issue remains open.
+- Keep the testing branch for reference. No main change or deployment. Any later promotion or deployment needs separate approval.
+
+## December 13, 2026 — Steel Blue combined testing batch
+
+- Resume in `VoIP/VoIP-v2-app-cleanup` on `testing/steel-blue`. The owner requested one combined commit on a new GitHub testing branch. Its parent is `4cc9bda`. It includes the contrast and dialog changes from `9ef8960` and `48c3949` plus Steel Blue. The original `repair/app-cleanup` remains at `48c3949`. The colors and branch notes below describe earlier iterations. No main change, deployment or live carrier use.
+- The seven Steel Blue tokens in `frontend/src/assets/css/main.css` run from #EFF5FA and #C9DCEB for light hover and selection through #91B4D0 for dark-mode actions, #4682B4 for light-mode progress, #35658A for primary buttons and outgoing messages, #254963 for dark selection and #182F42 for deep-blue ink. Light surfaces are off-white and gray. Dark navigation, chat and elevated surfaces use #111827, #1F2937 and #374151. Preserved semantic status colors, popup separation and layout. Updated the browser mask tint and theme metadata. Existing raster icons are unchanged.
+- Local Chromium computed colors and WCAG calculations gave 6.21 to 1 for white on outgoing bubbles and light-mode primary actions, 6.33 to 1 for dark-mode primary actions and 16.12 and 9.47 to 1 for incoming text in light and dark modes. Reviewed masked conversation screenshots in both themes. Axe found no confirmed text contrast violations on login, contact editor, profile editor, conversation, compose and General in either theme. Some obscured background elements were inconclusive. Follow the manual checklist below on mobile and desktop, including hover, focus, notifications and native controls.
+- Extended the palette tests to resolve CSS variable references and cover selected items, progress and outgoing text independently of buttons. Node 22 build, ten frontend tests, two provider tests and ESLint on the changed spec passed. Existing Vite size advisory remains. The isolated synthetic smoke hit the previously documented line 174 ordering issue once and passed unchanged against another fresh database. No backend changes. Next, test the new branch separately and obtain approval before any deployment or merge.
+
 ## December 13, 2026 — Popup and message pane follow-up
 
 - Resume on `repair/app-cleanup` in `VoIP/VoIP-v2-app-cleanup`. Started clean at `9ef8960`, verified on the GitHub fork. This follow-up is authorized for a testing push to the same branch only. No merge or deployment.

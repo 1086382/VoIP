@@ -33,44 +33,45 @@
   src: url('../fonts/Poppins-Bold.otf') format('opentype');
 }
 
-/* Design tokens — mirrors theme/colors.ts, theme/spacing.ts in the mobile
-   app (VoIP-Suite-Mobile) so the web dashboard and the app read as the same
-   product rather than two unrelated skins. Brand accent (#FBB03B) is taken
-   from the Operation Privacy logo. Existing variable names (--background-
-   color-primary etc.) are kept so untouched component CSS elsewhere still
-   resolves correctly; new tokens are additive. */
+/* Steel Blue accents on neutral surfaces. Keep warning and status colors independent. */
 :root {
-    --background-color-primary: #FFFFFF;
-    --background-color-secondary: #F5F5F7;
-    --background-color-info: #F5F5F7;
-    --accent-color: #E5E5EA;
+    --steel-50: #EFF5FA;
+    --steel-100: #C9DCEB;
+    --steel-300: #91B4D0;
+    --steel-500: #4682B4;
+    --steel-600: #35658A;
+    --steel-800: #254963;
+    --steel-900: #182F42;
+    --background-color-primary: #F8F9FA;
+    --background-color-secondary: #F1F3F5;
+    --background-color-info: var(--steel-50);
+    --accent-color: #E9ECEF;
     --text-primary-color: #0B0B0C;
     --element-size: 4rem;
-    --buttun-color: #FBB03B;
-    --chat-you: #F0F0F2;
-    --chat-me: #FBB03B;
-    --theme-orange: #FBB03B;
-    --chat-background: #FFFFFF;
-    --editor-background: #FFFFFF;
-    --contact-list: #F5F5F7;
-    --contact-highlighted: rgba(251,176,59,0.16);
-    --contact-hover: #EDEDF0;
+    --chat-you: #E5E9ED;
+    --chat-me: var(--steel-600);
+    --chat-background: #F4F5F7;
+    --editor-background: #FCFCFD;
+    --contact-list: #F1F3F5;
+    --contact-highlighted: var(--steel-100);
+    --contact-hover: var(--steel-50);
     --background-image-opacity: 0.8;
-    --text-button: #1A1400;
 
-    --surface: #FFFFFF;
+    --surface: #FCFCFD;
     --border: #E5E5EA;
     --separator: #EDEDF0;
     --text-secondary: #505057;
     --text-tertiary: #606067;
-    --control-border: #76767D;
+    --control-border: #707983;
     --success-fill: #147347;
-    --checked-fill: #215FAC;
-    --text-on-accent: #1A1400;
-    --accent: #FBB03B;
-    --accent-pressed: #E09A2C;
-    --accent-soft: rgba(251,176,59,0.16);
-    --link-text: #854D00;
+    --text-on-chat-me: #FFFFFF;
+    --checked-fill: var(--steel-600);
+    --text-on-accent: #FFFFFF;
+    --accent: var(--steel-600);
+    --progress-fill: var(--steel-500);
+    --accent-pressed: var(--steel-800);
+    --accent-soft: var(--steel-50);
+    --link-text: var(--steel-800);
     --destructive: #AD2034;
     --success: #147347;
     --warning: #805600;
@@ -94,35 +95,34 @@
     --font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
   :root.dark-theme {
-    --background-color-primary: #0B0B0D;
-    --background-color-secondary: #151517;
-    --background-color-info: #151517;
-    --accent-color: #2C2C2E;
+    --background-color-primary: #111827;
+    --background-color-secondary: #1F2937;
+    --background-color-info: var(--steel-900);
+    --accent-color: #293445;
     --text-primary-color: #F5F5F7;
-    --buttun-color: #FBB03B;
-    --chat-you: #34353A;
-    --chat-me: #FBB03B;
-    --chat-background: #1B1C20;
-    --editor-background: #38393F;
-    --contact-list: #151517;
-    --contact-highlighted: rgba(251,176,59,0.22);
-    --contact-hover: #242426;
+    --chat-you: #374151;
+    --chat-me: var(--steel-600);
+    --chat-background: #1F2937;
+    --editor-background: #374151;
+    --contact-list: #111827;
+    --contact-highlighted: var(--steel-800);
+    --contact-hover: var(--steel-900);
     --background-image-opacity: 0.4;
-    --text-button: #1A1400;
 
-    --surface: #1C1C1E;
-    --border: #2C2C2E;
-    --separator: #242426;
+    --surface: #374151;
+    --border: #485569;
+    --separator: #303B4B;
     --text-secondary: #CACAD0;
     --text-tertiary: #BDBDC4;
-    --control-border: #96969E;
+    --control-border: #A3ADBA;
     color-scheme: dark;
-    --text-on-accent: #1A1400;
-    --accent: #FBB03B;
-    --accent-pressed: #FFC257;
-    --accent-soft: rgba(251,176,59,0.22);
-    --link-text: #FBB03B;
-    --destructive: #FF9898;
+    --text-on-accent: var(--steel-900);
+    --accent: var(--steel-300);
+    --progress-fill: var(--steel-300);
+    --accent-pressed: var(--steel-100);
+    --accent-soft: var(--steel-900);
+    --link-text: var(--steel-100);
+    --destructive: #FFA5A5;
     --success: #32D74B;
     --warning: #FFC940;
     --overlay: rgba(0,0,0,0.6);
@@ -481,12 +481,12 @@ input::placeholder, textarea::placeholder, .form-control::placeholder {
     background-color: var(--contact-hover);
 }
 
-.contact:hover, .new-message-contact:hover {
+.contact:not(.activeChat):hover, .new-message-contact:not(.activeChat):hover {
     background-color: var(--contact-hover);
 }
 .activeChat{
     background-color: var(--contact-highlighted);
-    border-right: 3px solid var(--link-text);
+    border-right: 3px solid var(--accent);
 }
 .new-message-contact {
     font-weight: bold;
@@ -642,7 +642,7 @@ section#drop-area1 {
     margin: 0px 0px 10px auto;
     text-align: right;
     width: max-content;
-    color: var(--text-on-accent);
+    color: var(--text-on-chat-me);
 }
 
 .your-mouth {
@@ -813,32 +813,13 @@ a, a:hover {
     z-index: 1;
     font-size: 10px;
     padding: 1px 0 3px;
-    background: #2C55C7;
-    color: white;
+    background: var(--accent);
+    color: var(--text-on-accent);
     text-align: center;
 }
 .comingsoon:after {
     content:'coming soon'
    }
-
-/* body::after {
-    z-index: 99;
-    content: "beta";
-    position: fixed;
-    width: 54px;
-    height: 12px;
-    background: #a74729;
-    top: 0px;
-    right: 90px;
-    text-align: center;
-    font-size: 8px;
-    text-transform: uppercase;
-    font-weight: 600;
-    color: wheat;
-    line-height: 11px;
-    -webkit-transform: rotate(45deg);
-    transform: rotate(0deg);
-} */
 
 .badge {
     border-radius: 0.5rem;
@@ -938,7 +919,7 @@ a, a:hover {
     margin-bottom: 0;
   }
   .box-placeholder .text.link {
-    background-color: var(--blue);
+    background-color: var(--accent);
     opacity: 0.4;
   }
   .box-placeholder .text.line {
@@ -1173,7 +1154,7 @@ a, a:hover {
     width:68px;
     position:absolute;
     transform:translate(-34px);
-    background-color:var(--theme-orange);
+    background-color: var(--progress-fill);
     border-radius: 2px;
     animation:initial-loading 1.5s ease infinite
    }
@@ -1196,7 +1177,7 @@ a, a:hover {
     height: 12px;
     padding-right: 10px;
     padding-left: 10px;
-    background: var(--theme-orange);
+    background: var(--accent);
     top: 0;
     right: 160px;
     text-align: center;
