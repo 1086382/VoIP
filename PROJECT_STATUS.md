@@ -2,6 +2,13 @@
 
 Updated December 13, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
 
+
+## December 13, 2026 — DIDForSale Phase 1 review
+
+- Resume on `repair/app-cleanup` in `VoIP/VoIP-v2-app-cleanup`. Clean baseline a404290 matched the cached fork branch, superseding the earlier local-only note. Workspace main notes are historical for this task.
+- [Research and proposed implementation](DIDForSale_Plan.txt) also copied to /home/codex/VoIP/DIDForSale_Plan.txt. Reviewed official V4 specs and application paths. No application changes, migration, live API calls, push or deployment.
+- Node 22.23.4 rerun passed 10 frontend and two mocked lookup tests. Prior build and database results below were not rerun. DIDForSale remains unimplemented and untested.
+- Await approval for staged SMS work. Confirm callback authentication for messages and receipts, retry and ID semantics, MMS limits and legacy Twilio transition. Preserve voice dependencies and existing profiles. Keep callbacks disabled until verified.
 ## December 13, 2026 — Email forwarding removed, webhook signing retained
 
 - Resume in `VoIP/VoIP-v2-app-cleanup` on `repair/app-cleanup`. Started clean at `8261fc9`, matching the cached fork branch. The workspace handoff describes the earlier main promotion. This batch is local only. No push, merge, deployment, live carrier access or database migration.
