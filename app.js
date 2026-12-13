@@ -172,7 +172,6 @@ require("./app/routes/setting.route")(app);
 require("./app/routes/profile.route")(app);
 require("./app/routes/media.route")(app);
 require("./app/routes/contact.route")(app);
-require("./app/routes/email.route")(app);
 require("./app/routes/call.route")(app);
 require("./app/routes/hardwarekey.route")(app);
 

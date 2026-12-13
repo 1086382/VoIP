@@ -771,7 +771,7 @@ a, a:hover {
     border-color: var(--control-border);
     box-shadow: 0 12px 36px var(--overlay);
 }
-.close, #sidebar-email-setting .offcanvas-header .close {
+.close, #sidebar-settings .offcanvas-header .close {
     width: 34px;
     height: 34px;
     padding: 0 !important;

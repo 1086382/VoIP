@@ -63,6 +63,9 @@ The current full and production-only frontend audits each report three moderate 
 
 ## Changes affecting existing accounts and hosting
 
+- Email forwarding has been removed. No SMTP or PGP configuration is needed. Use Settings → General for browser SMS alerts. Existing forwarding records are ignored and no migration is required.
+- Keep the Telnyx webhook signing public key configured for incoming SMS and delivery updates. For an existing numbered profile, Save signing key updates the local profile without reconfiguring the provider. The API key authenticates outbound requests.
+
 - Existing users need to sign in again. TOTP-enabled accounts receive an access token after the code is verified, and authenticated WebSockets join the account room automatically.
 - Legacy hardware-key login and enrollment are disabled. The saved records contain credential IDs without signing public keys, so a verified WebAuthn replacement will require re-enrollment. Accounts with TOTP can sign in with TOTP. Accounts with only a hardware key need a recovery path before rollout.
 - Outbound browser uploads accept one JPEG, PNG, or GIF per request, with a 10 MiB limit. The server assigns the filename extension, so an uploaded filename cannot determine how the browser interprets it. JSON requests are capped at 8 MiB and form-encoded requests at 1 MiB.

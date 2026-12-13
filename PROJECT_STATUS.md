@@ -2,6 +2,23 @@
 
 Updated December 13, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
 
+## December 13, 2026 — Email forwarding removed, webhook signing retained
+
+- Resume in `VoIP/VoIP-v2-app-cleanup` on `repair/app-cleanup`. Started clean at `8261fc9`, matching the cached fork branch. The workspace handoff describes the earlier main promotion. This batch is local only. No push, merge, deployment, live carrier access or database migration.
+- In NumberList.vue, the regular profile save posts to /api/setting/create and includes the public key when supplied. The separate authenticated /api/setting/telnyx-signing-key action repairs an existing numbered Telnyx profile without provider setup. The setting controller checks ownership, profile type and canonical Base64 representing 32 bytes. It updates only Setting.telnyx_public_key. Normal edits can preserve an omitted key.
+- The receive-sms and sms-status handlers and call controller use webhook-verify.helper.js to verify Ed25519 signatures over the timestamp and raw body within five minutes. Missing keys block incoming messages and delivery updates. Outbound send-sms and number lookup use Telnyx API credentials. Twilio uses its SID and token for API access and validates callbacks with its token, URL and form parameters. Kept both controls. A future UI could collapse the key under a configured indicator with a Replace action, keeping missing keys visible and preserving the isolated save.
+- Removed Email Settings, four /api/email endpoints, the post-receipt SMTP forwarding path, PGP support, schema defaults and email model. Removed nodemailer, nodemailer-openpgp, openpgp and unused @sendgrid/mail plus the PGP override. No active SMTP environment configuration found. No recovery, verification, alert or MFA sender depended on this path. User.email remains the username used by login, account edits, sessions and TOTP. Browser SMS notifications remain available in General.
+- Legacy settings.emailnotification and emails records (SMTP connection and credentials, sender, recipient, PGP preferences and public key) remain untouched during normal use. Explicit account closure retains owner-scoped cleanup using the verified account's ObjectId. No migration required. Consider a separately approved purge if unused credentials must be retired.
+- Node 22.23.4 lockfile installs, Vite build, 10 frontend tests, two provider tests, backend syntax checks and isolated loopback MongoDB smoke passed. Verified four retired routes return 404, legacy flag preservation, profile renames, signing key authorization, rejected invalid callbacks, signed inbound persistence, socket delivery, signed status, signup, login and TOTP. A temporary extended run with a mocked Telnyx SDK verified outbound send, callback URL, persistence and scoped legacy cleanup on synthetic account closure. That run spaced fixture inserts to avoid the earlier ordering issue, which remains open. ESLint 7 reported the same 67 findings on Setting.vue with no new findings. Existing Vite chunk warning remains. Browser and live behavior were not tested.
+
+### Manual checklist for this batch
+
+1. Use [local setup](LOCAL-V2.md), synthetic accounts and mocked providers. On desktop and mobile open Settings, confirm Email Settings is absent, and check General, Profile Settings and Account Settings. Test browser SMS alerts and reload preferences.
+2. Sign up, change username and password, then sign in. Enable TOTP and check rejection of an incorrect code and acceptance of a fresh valid code.
+3. Rename each provider profile and reload. Save a synthetic signing key on an existing Telnyx number. Confirm no routing change and that an invalid key fails.
+4. With legacy forwarding enabled in synthetic data, submit a signed inbound fixture. Check inbox and conversation delivery without email. Reject altered payloads. Send through a mock, check the outgoing bubble and apply a signed delivery update.
+5. Obtain separate approval before pushing or deploying.
+
 ## December 13, 2026 — Steel Blue accepted for repair/app-cleanup
 
 - Resume in `VoIP/VoIP-v2-app-cleanup` on `repair/app-cleanup`. The owner approved merging `testing/steel-blue` and pushing the repair branch to `1086382/VoIP`. Both local tips matched GitHub before merging. The first parent is `48c3949` and the second is `09a9a22`.

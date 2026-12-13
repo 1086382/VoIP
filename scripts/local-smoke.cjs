@@ -64,7 +64,7 @@ async function main() {
   const from = '+12025550104';
   const signingKey = publicKey.export({format: 'der', type: 'spki'}).subarray(-32).toString('base64');
   const setting = await mongoose.connection.collection('settings').insertOne({
-    number, type: 'telnyx', user: id
+    number, type: 'telnyx', user: id, emailnotification: 'true'
   });
   function sign(body) {
     const timestamp = String(Math.floor(Date.now()/1000));
@@ -86,6 +86,12 @@ async function main() {
   const keyRoute = 'setting/telnyx-signing-key';
   const input = {setting: setting.insertedId, telnyx_public_key: signingKey};
   const auth = {token: login.token};
+  for (const route of ['create', 'save/setting']) {
+    await expect(await post('email/' + route, {}, auth), 404);
+  }
+  for (const route of ['setting-get', 'delete']) {
+    await expect(await fetch(origin + '/api/email/' + route, {headers: auth}), 404);
+  }
   await expect(await post(keyRoute, input), 401);
   await expect(await post(keyRoute, {...input, telnyx_public_key: 'invalid'}, auth), 400);
   const settings = mongoose.connection.collection('settings');
@@ -118,6 +124,7 @@ async function main() {
   assert.equal(await messages.countDocuments({sid: inboundId}), 0);
   const event = once(client, 'user_message');
   await expect(await post('setting/receive-sms/telnyx', inbound, sign(inbound)), 200);
+  assert.equal((await settings.findOne({_id: setting.insertedId})).emailnotification, 'true');
   const [incoming] = await event;
   assert.equal(incoming.message, 'synthetic SMS');
   assert.equal(incoming.type, 'receive');

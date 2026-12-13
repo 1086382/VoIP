@@ -1,14 +1,12 @@
 <template>
   <div>
-      <b-icon font-scale="1.5" icon="gear-fill" aria-hidden="true" class="m-2" title="Settings" style="cursor:pointer;" v-b-toggle="'sidebar-email-setting'" ></b-icon>
-      <b-offcanvas id="sidebar-email-setting" title="Settings" shadow backdrop>
+      <b-icon font-scale="1.5" icon="gear-fill" aria-hidden="true" class="m-2" title="Settings" style="cursor:pointer;" v-b-toggle="'sidebar-settings'" ></b-icon>
+      <b-offcanvas id="sidebar-settings" title="Settings" shadow backdrop>
           <div v-if="activeMenu == 'setting'">
             <ul class="list-group">
               <li class="list-group-item" @click="enableMenu('general')" style="cursor: pointer">
                 <b-icon icon="gear-fill" font-scale="1" aria-hidden="true" class="mx-2"></b-icon>General
               </li>
-              <li class="list-group-item" @click="enableMenu('email')" style="cursor: pointer">
-                <b-icon icon="envelope" font-scale="1" aria-hidden="true" class="mx-2"></b-icon>Email Settings</li>
               <li class="list-group-item" v-b-modal="'modal-1'"  style="cursor: pointer">
                 <b-icon icon="person-badge" font-scale="1" aria-hidden="true" class="mx-2"></b-icon>Profile Settings
               </li>
@@ -18,18 +16,6 @@
             </ul>
             <div class="version">{{ versionOption }}</div>
           </div>
-          <div v-if="activeMenu == 'email'">
-            <div class="d-flex justify-content-between">
-              <div>
-                <h4>Email Settings</h4>
-              </div>
-              <div class="p-2 bd-highlight">
-                <b-icon icon="arrow-left" style="cursor: pointer" font-scale="2" aria-hidden="true" @click="enableMenu('setting')"></b-icon>
-              </div>
-            </div>
-            <email-setting></email-setting>
-          </div>
-
           <div v-if="activeMenu == 'general'">
             <div class="d-flex justify-content-between align-items-center mb-3">
               <h4>General</h4>
@@ -98,7 +84,6 @@
   </div>
 </template>
 <script>
-import EmailSetting from './EmailSetting.vue'
 import ThemeButton from '../ThemeButton.vue'
 import AccountSetting from './account/AccountSetting.vue'
 import SmsNotificationSettings from './SmsNotificationSettings.vue'
@@ -107,7 +92,7 @@ import { post } from '../../core/module/common.module'
 // import { post } from '../core/module/common.module'
 export default {
 inject: ['getSmsNotifications'],
-components: { EmailSetting, ThemeButton, AccountSetting, Mfa, SmsNotificationSettings },
+components: { ThemeButton, AccountSetting, Mfa, SmsNotificationSettings },
 computed: {
   smsNotificationsAvailable() { return Boolean(this.getSmsNotifications()); }
 },

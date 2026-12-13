@@ -23,11 +23,6 @@ const userSchema = mongoose.Schema({
     // it's the counterpart used to verify inbound webhook signatures.
     telnyx_public_key: String,
     profile: String,
-    emailnotification:{
-        type: String,
-        enum : ['false','true'],
-        default: 'false'
-    },
     type: {
         type: String,
         enum : ['telnyx','twilio'],

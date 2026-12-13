@@ -11,8 +11,7 @@ var Setting = require("../model/setting.model");
 var User = require("../model/user.model");
 var Message = require("../model/message.model");
 var Contact = require("../model/contact.model");
-var Email = require("../model/email.model");
-const {sendEmail, combineURLs } = require("../helper/common.helper");
+const { combineURLs } = require("../helper/common.helper");
 const telnyxHelper = require("../helper/telnyx.helper");
 const twilioHelper = require("../helper/twilio.helper");
 const webhookVerify = require("../helper/webhook-verify.helper");
@@ -939,26 +938,6 @@ exports.receiveSms = async (req, res) => {
         status: "received",
         isview: false,
       });
-      if (
-        settingCheck.emailnotification !== undefined &&
-        settingCheck.emailnotification == "true"
-      ) {
-        var emailSetting = await Email.findOne({
-          user: { $eq: settingCheck.user },
-        });
-        if (emailSetting) {
-          try {
-            var emailData = {
-              subject: `Message from ${fromnumber}`,
-              text: "Message received",
-              html: `Received Message on ${toNumber}:<br><hr><br><p>${messageText}</p><br><hr><br>`,
-            };
-            sendEmail(emailSetting, emailData);
-          } catch (error) {
-            // console.log(error)
-          }
-        }
-      }
       // global.io.to(settingCheck.number).emit('new_message',{message: messageText, number:fromnumber});
     }
     const VoiceResponse = twilio.twiml.VoiceResponse;
