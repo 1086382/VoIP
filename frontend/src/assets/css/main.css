@@ -60,16 +60,19 @@
     --surface: #FFFFFF;
     --border: #E5E5EA;
     --separator: #EDEDF0;
-    --text-secondary: #6B6B70;
-    --text-tertiary: #A0A0A5;
+    --text-secondary: #505057;
+    --text-tertiary: #606067;
+    --control-border: #76767D;
+    --success-fill: #147347;
+    --checked-fill: #215FAC;
     --text-on-accent: #1A1400;
     --accent: #FBB03B;
     --accent-pressed: #E09A2C;
     --accent-soft: rgba(251,176,59,0.16);
-    --link-text: #C9860A;
-    --destructive: #E5484D;
-    --success: #2FA36B;
-    --warning: #E0A100;
+    --link-text: #854D00;
+    --destructive: #AD2034;
+    --success: #147347;
+    --warning: #805600;
     --overlay: rgba(0,0,0,0.4);
 
     --space-xs: 4px;
@@ -108,18 +111,75 @@
     --surface: #1C1C1E;
     --border: #2C2C2E;
     --separator: #242426;
-    --text-secondary: #9B9BA1;
-    --text-tertiary: #6B6B70;
+    --text-secondary: #CACAD0;
+    --text-tertiary: #BDBDC4;
+    --control-border: #96969E;
+    color-scheme: dark;
     --text-on-accent: #1A1400;
     --accent: #FBB03B;
     --accent-pressed: #FFC257;
     --accent-soft: rgba(251,176,59,0.22);
     --link-text: #FBB03B;
-    --destructive: #FF6961;
+    --destructive: #FF9898;
     --success: #32D74B;
     --warning: #FFC940;
     --overlay: rgba(0,0,0,0.6);
   }
+/* Bootstrap utilities and teleported dialogs share the document theme. */
+:root {
+    --bs-body-color: var(--text-primary-color);
+    --bs-body-bg: var(--background-color-secondary);
+    --bs-emphasis-color: var(--text-primary-color);
+    --bs-secondary-color: var(--text-secondary);
+    --bs-secondary-bg: var(--contact-hover);
+    --bs-tertiary-bg: var(--contact-hover);
+    --bs-code-color: var(--destructive);
+    --bs-form-invalid-color: var(--destructive);
+    --bs-form-invalid-border-color: var(--destructive);
+    --bs-form-valid-color: var(--success);
+    --bs-link-color: var(--link-text);
+    --bs-link-hover-color: var(--link-text);
+    --bs-success-rgb: 20, 115, 71;
+}
+.text-secondary {
+    color: var(--text-secondary) !important;
+}
+.text-danger {
+    color: var(--destructive) !important;
+}
+.dark-theme .btn-close {
+    filter: invert(1);
+}
+.btn-close {
+    --bs-btn-close-opacity: .8;
+}
+.btn-outline-primary, .btn-outline-secondary, .btn-outline-danger {
+    --outline-ink: var(--link-text);
+    --bs-btn-color: var(--outline-ink);
+    --bs-btn-border-color: var(--outline-ink);
+    --bs-btn-disabled-color: var(--outline-ink);
+    --bs-btn-disabled-border-color: var(--outline-ink);
+    --bs-btn-hover-color: var(--background-color-primary);
+    --bs-btn-hover-bg: var(--outline-ink);
+    --bs-btn-hover-border-color: var(--outline-ink);
+    --bs-btn-active-color: var(--background-color-primary);
+    --bs-btn-active-bg: var(--outline-ink);
+    --bs-btn-active-border-color: var(--outline-ink);
+}
+.btn-outline-secondary {
+    --outline-ink: var(--text-secondary);
+}
+.btn-outline-danger {
+    --outline-ink: var(--destructive);
+}
+.btn:disabled, .btn.disabled, .form-check-input:disabled,
+.form-check-input:disabled ~ .form-check-label {
+    opacity: 1;
+    cursor: not-allowed;
+}
+.btn:disabled, .btn.disabled {
+    filter: grayscale(1);
+}
   body{
       background: var(--background-color-secondary);
       color: var(--text-primary-color);
@@ -227,11 +287,36 @@
     background-color: var(--background-color-secondary) !important;
 }
 .form-control:focus {
-    box-shadow: none !important;
-    border-color: transparent !important;
+    box-shadow: inset 0 0 0 1px var(--link-text);
+    border-color: var(--link-text);
+}
+.form-control, .totp, .form-check-input {
+    border-color: var(--control-border);
+}
+.chat-input, .input-message, .search {
+    box-shadow: inset 0 0 0 1px var(--control-border);
+}
+input::placeholder, textarea::placeholder, .form-control::placeholder {
+    color: var(--text-tertiary);
+    opacity: 1;
+}
+.form-control:disabled {
+    color: var(--text-secondary);
+}
+.form-range {
+    --bs-secondary-bg: var(--control-border);
+}
+.form-range::-webkit-slider-thumb {
+    background: var(--text-primary-color);
+}
+.form-range::-moz-range-thumb {
+    background: var(--text-primary-color);
+}
+.form-check-input:checked {
+    background-color: var(--checked-fill);
+    border-color: var(--control-border);
 }
   .chat-input:focus{
-    outline: none;
     background-color: var(--background-color-secondary);
     color: var(--text-primary-color);
   }
@@ -266,7 +351,7 @@
 }
 
 .font-online {
-    color: #777777;
+    color: var(--text-secondary);
     font-size: 0.8em;
     font-weight: inherit;
 }
@@ -329,7 +414,7 @@
     width: 48px;
 }
 
-.search i, .wrap-message i {
+.search i {
     color: var(--text-tertiary);
     text-align: center;
 }
@@ -342,9 +427,7 @@
     border-radius: var(--radius-pill);
 }
 
-.input-search:focus {
-    outline: none;
-}
+
 .wrap-filters {
     width: 100%;
     display: flex;
@@ -355,7 +438,7 @@
 }
 
 .filter-chip {
-    border: 1px solid var(--border) !important;
+    border: 1px solid var(--control-border) !important;
     background-color: var(--background-color-secondary) !important;
     color: var(--text-primary-color) !important;
     border-radius: var(--radius-pill) !important;
@@ -367,7 +450,7 @@
 .filter-chip.active,
 .btn-group-toggle .btn-outline-primary.active {
     background-color: var(--accent) !important;
-    border-color: var(--accent) !important;
+    border-color: var(--link-text) !important;
     color: var(--text-on-accent) !important;
 }
 
@@ -401,7 +484,7 @@
 }
 .activeChat{
     background-color: var(--contact-highlighted);
-    border-right: 3px solid var(--theme-orange);
+    border-right: 3px solid var(--link-text);
 }
 .new-message-contact {
     font-weight: bold;
@@ -426,7 +509,7 @@
 }
 
 .new-message {
-    background: #09d261;
+    background: var(--success-fill);
     border-radius: 50%;
     width: 20px;
     height: 20px;
@@ -489,14 +572,14 @@
 .information {
     width: 100%;
     position: relative;
-    background: #f7f7f7;
+    background: var(--background-color-secondary);
     display: none;
     flex-direction: column;
     overflow: auto;
 }
 
 .information div {
-    background: #ffffff;
+    background: var(--surface);
     padding: 10px;
     margin-bottom: 20px;
 }
@@ -510,7 +593,7 @@
 }
 
 .information h1 {
-    color: #009688;
+    color: var(--success);
     font-size: 14px;
     margin-bottom: 5px;
 }
@@ -623,7 +706,17 @@
     padding-left: 15px;
 }
 
-.input-message:focus {
+/* Keep the ring inside clipped search fields. */
+body :focus-visible, .btn:focus-visible, .form-control:focus-visible,
+.swal2-styled:focus-visible, .btn-check:focus-visible + .btn,
+.search:focus-within, .vs--open .vs__dropdown-toggle {
+    outline: 2px solid var(--link-text);
+    outline-offset: 2px;
+}
+.search:focus-within {
+    outline-offset: -2px;
+}
+.search .input-search:focus {
     outline: none;
 }
 
@@ -645,7 +738,7 @@ body::-webkit-scrollbar-thumb, .contact-list::-webkit-scrollbar-thumb, .chat::-w
 }
 .dropDown > button {
     background-color: var(--accent-soft) !important;
-    border: 1px solid var(--accent) !important;
+    border: 1px solid var(--link-text) !important;
     color: var(--text-primary-color) !important;
 }
 .dropDown > button:hover, .dropDown > button:focus, .dropDown > button:active {
@@ -660,7 +753,7 @@ body::-webkit-scrollbar-thumb, .contact-list::-webkit-scrollbar-thumb, .chat::-w
 .dropDown > button:active .profileName {
     color: var(--text-on-accent) !important;
 }
-a {
+a, a:hover {
     text-decoration: none !important;
     color: var(--link-text);
 }
@@ -676,7 +769,7 @@ a {
     align-items: center;
     justify-content: center;
     background-color: var(--accent-soft) !important;
-    border: 1px solid var(--accent) !important;
+    border: 1px solid var(--link-text) !important;
     border-radius: var(--radius-md);
     color: var(--text-primary-color) !important;
     font-size: 20px;
@@ -709,7 +802,7 @@ a {
     z-index: 1;
     font-size: 10px;
     padding: 1px 0 3px;
-    background: rgba(44,85,199,.5);
+    background: #2C55C7;
     color: white;
     text-align: center;
 }
@@ -782,7 +875,7 @@ a {
 }
 .icon-btn-close {
     background-color: var(--accent-soft) !important;
-    border: 1px solid var(--accent) !important;
+    border: 1px solid var(--link-text) !important;
     color: var(--text-primary-color) !important;
 }
 .icon-btn-close:hover {
@@ -863,15 +956,33 @@ a {
       opacity: 0.1;
     }
   }
-/* remove outline from chevron arrow when clicked */
-.bi {
-    outline: none;
-}
 
 /* SweetAlert2 — used app-wide for confirmations/errors via vue-sweetalert2,
    overridden here once rather than passing custom styling to every .fire()
    call site individually. */
+.swal2-icon.swal2-warning {
+    color: var(--warning);
+    border-color: currentColor;
+}
+.swal2-icon.swal2-info, .swal2-icon.swal2-question {
+    color: var(--link-text);
+    border-color: currentColor;
+}
+.swal2-icon.swal2-error {
+    border-color: var(--destructive);
+}
+.swal2-icon.swal2-error [class^="swal2-x-mark-line"] {
+    background-color: var(--destructive);
+}
+.swal2-icon.swal2-success [class^="swal2-success-line"] {
+    background-color: var(--success);
+}
 .swal2-popup {
+    --swal2-input-border: 1px solid var(--control-border);
+    --swal2-input-focus-border: 1px solid var(--link-text);
+    --swal2-validation-message-background: var(--contact-hover);
+    --swal2-validation-message-color: var(--destructive);
+    --swal2-close-button-color: var(--text-secondary);
     background: var(--surface) !important;
     color: var(--text-primary-color) !important;
     font-family: var(--font-family) !important;
@@ -902,7 +1013,7 @@ a {
     width: 100%;
     font-size: 20px;
     padding-top: 20px;
-    color: #fff;
+    color: var(--text-secondary);
     text-align: center;
     float: left;
 }
@@ -940,7 +1051,7 @@ a {
 .profileNum {
     font-size: 13px;
     font-weight: 600;
-    color: var(--theme-orange);
+    color: var(--link-text);
 }
 .dropdown-item {
     line-height: 18px!important;
@@ -955,7 +1066,7 @@ a {
     max-width: 140px;
     font-size: 13px;
 }
-.dropdown-item:hover {
+.dropdown-item:is(:hover, :focus, .active) {
     background-color: var(--accent-soft)!important;
 }
 .dropdown-menu {
@@ -1002,16 +1113,22 @@ a {
 }
 
 .dialer-btn2 {
-    color: rgb(var(--text-button));
+    --bs-btn-color: var(--text-primary-color);
+    --bs-btn-hover-color: var(--link-text);
+    --bs-btn-active-color: var(--link-text);
     margin: 1rem;
 }
-.dialer-btn2:hover{
-    color: rgb(var(--text-button)); 
+
+.v-select {
+    --vs-controls-color: var(--text-secondary);
+    --vs-border-color: var(--control-border);
+    --vs-dropdown-option-color: var(--text-primary-color);
+    --vs-dropdown-option--active-bg: var(--accent);
+    --vs-dropdown-option--active-color: var(--text-on-accent);
+    --vs-selected-bg: var(--contact-hover);
+    --vs-state-disabled-bg: var(--contact-hover);
+    --vs-state-disabled-color: var(--text-secondary);
 }
-.dialer-btn2:active{
-    color: #212529; 
-}
- 
 .vs__dropdown-toggle{
     background: var(--background-color-secondary);
 }
@@ -1075,7 +1192,7 @@ a {
     font-size: 8px;
     text-transform: uppercase;
     font-weight: 600;
-    color: wheat !important;
+    color: var(--text-on-accent);
     line-height: 11px;
     -webkit-transform: rotate(45deg);
     transform: rotate(0deg);
@@ -1089,12 +1206,13 @@ a {
     font-weight: 800;
     letter-spacing: 0.8rem;
     width: 200px;
-    color: var(--accent-color);
+    color: var(--text-primary-color);
+    background: var(--background-color-secondary);
     border-radius: 5px;
     font-size: 1.5em;
    }
    .clickcopy:hover {
-    border-color: var(--accent-color);
+    border-color: var(--control-border);
     background: var(--contact-hover);
   }
 

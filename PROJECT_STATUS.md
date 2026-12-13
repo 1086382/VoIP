@@ -2,6 +2,27 @@
 
 Updated December 13, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
 
+## December 13, 2026 — GUI readability audit
+
+- Resume in `VoIP/VoIP-v2-app-cleanup` on `repair/app-cleanup`. The worktree started clean at `4cc9bda`, matching the cached fork branch. This local batch follows the contact changes. The workspace handoff covers an earlier main promotion. No merge, push, deployment, live account access or carrier testing.
+- The Vue entry point loads Bootstrap, BootstrapVueNext, Vue Select and SweetAlert2 before `src/assets/css/main.css`. The root dark class also covers dialogs mounted outside the app. Mapped library defaults to the shared palette, strengthened secondary text, links, validation, placeholders, control borders and focus indicators, and kept dark text on orange in both modes. Removed white read-only URL overrides in five provider forms. Corrected number-picker opacity, MFA indicators, dialer actions, attachment controls and signup theme initialization on direct navigation. Notification logic and messaging behavior are unchanged.
+- Calculated WCAG contrast for tertiary text on the secondary surface improved from 2.39 to 5.73 in light mode and 3.44 to 9.76 in dark mode. Incoming bubble text measured 17.29 and 12.80 respectively. Outgoing text measured 9.94 in both. New tests check opaque palette pairs at 4.5 for text and 3 for control borders. They do not evaluate the CSS cascade or translucent overlays.
+- Node 22.23.4, both lockfile installs, 10 frontend tests, two provider tests and Vite build passed. Rebuilt tracked assets. Existing large-chunk advisory remains. Temporary ESLint 7 with repository configuration passed the new test. Component lint retained 1,528 findings with no increases by file, rule and message.
+- Temporary headless Chromium and axe-core color-contrast scans used the local Vite build and isolated synthetic MongoDB records in both themes. Covered signup, login validation, TOTP, inbox, open conversation, profile dropdown, compose, contacts, edit, delete confirmation, CSV import, settings, General with SMS preferences, Account Settings, Email Settings and Profile Settings. No confirmed text contrast violations in those scans. Axe left some fields and content obscured by menus or dialogs unresolved. This was automated testing. Visual inspection, native controls, OS notifications, mobile layout and exhaustive interaction states remain pending. Provider fallback screens, call UI and MFA enrollment were reviewed in source only.
+- The unchanged loopback smoke passed once and failed twice at `scripts/local-smoke.cjs:174` with receive instead of send. The inbox sorts by descending MongoDB ID. IDs generated in separate processes within one second can sort out of insertion order. A separate temporary copy with a 1.1-second delay before outbound insertion passed all assertions. This supports a timing hypothesis. Investigate ordering separately before relying on this check. No backend or smoke script changes in this batch.
+
+### Manual visual checklist
+
+Repeat each step in **Light Mode** and **Dark Mode** on desktop and a narrow mobile viewport using [an isolated local instance](LOCAL-V2.md), synthetic records and mocked providers. Check ordinary text at 4.5 to 1 and large text, icons, focus rings and control boundaries at 3 to 1 against the actual adjacent color. Check hover, keyboard focus, selection, disabled and read-only states wherever available.
+
+1. Open signup directly, reload, sign in, trigger validation and check TOTP digits, hints, links and version text.
+2. Search conversations, switch All and Unread, select a row and compare badges, dates, both bubbles, timestamps and composer icons. Open Compose and check recipient options, removable tags, attachment preview and validation.
+3. Search Contacts, add and edit a record, cancel deletion and open CSV import. Check the sample link, disabled Import button, file picker, errors and confirmation actions.
+4. Open the profile menu, Add Profile and Profile Settings. Switch providers, check warning and checkbox, selected number, empty and filtered options, keyboard highlight, mocked lookup failure and save feedback.
+5. In General, toggle the theme, reload, inspect volume, unavailable preview, test controls and permission feedback. Check Email Settings, textarea and each provider's read-only fallback URLs.
+6. Check username, password, MFA verification and enrollment, copy feedback, and cancel account deletion. With simulated calls only, check timer, keypad and accept or reject controls. Verify dialogs and close icons remain legible over backdrops.
+7. Record residual issues and obtain separate approval before pushing or deploying.
+
 ## December 13, 2026 — Contact management and messaging names
 
 - Resume in `VoIP/VoIP-v2-app-cleanup` on `repair/app-cleanup`. Started clean at `380c493`, the previous GUI cleanup commit, matching the cached fork branch. The workspace-level handoff still describes the earlier main promotion. This batch is local only. No main change, push, deployment or carrier test.
