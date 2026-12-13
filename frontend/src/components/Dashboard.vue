@@ -892,18 +892,19 @@ export default {
 }
 
 #drop-area {
-  border: 2px dashed #ccc;
+  border: 2px dashed var(--control-border);
   border-radius: 20px;
   height: 75vh;
   font-family: sans-serif;
   padding: 20px;
   position: absolute;
   top: 100px;
-  background: black;
+  background: var(--surface);
+  color: var(--text-primary-color);
   display: none;
 }
 #drop-area.highlight {
-  border-color: purple;
+  border-color: var(--link-text);
 }
 p {
   margin-top: 0;
@@ -918,13 +919,13 @@ p {
 .button {
   display: inline-block;
   padding: 10px;
-  background: #ccc;
+  background: var(--background-color-secondary);
   cursor: pointer;
   border-radius: 5px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--control-border);
 }
 .button:hover {
-  background: #ddd;
+  background: var(--contact-hover);
 }
 #fileElem {
   display: none;

@@ -28,7 +28,7 @@
                                 <span class='multiCallData_name'> {{number}}</span>
                                 </div>
                                 <div class="d-flex justify-content-center" style="width:100%">
-                                <span class='timerContainer font-weight-bold mx-auto float-right mt-2' style='font-size: 45px;color:var(--accent)'><span class='multiCallData_minute' id='data.call.sid'>{{mm}}</span>:<span class='multiCallData_second' id=' data.call.sid'>{{ss}}</span></span>
+                                <span class='timerContainer font-weight-bold mx-auto float-right mt-2' style='font-size: 45px;color:var(--link-text)'><span class='multiCallData_minute' id='data.call.sid'>{{mm}}</span>:<span class='multiCallData_second' id=' data.call.sid'>{{ss}}</span></span>
                                 </div>
                             </div>
                             <div class='p-1 mt-1'><button @click="callHangup()" class='btn btn-danger multiCallData_hangup w-100' data-id=' number + "' data-sid='data.call.sid+"' data-type='callType+"' style='width: 100%;font-size: 30px;'>Hangup</button>
@@ -487,8 +487,8 @@ export default {
   /* Call/accept actions keep the conventional green (phone-app universal
      for "answer"/"place call") rather than the app's general accent color —
      overrides the global .btn-success -> accent rule in main.css. */
-  .btn-success {
-    background-color: var(--success) !important;
+  .btn-success, .btn-success:hover {
+    background-color: var(--success-fill) !important;
     color: #fff !important;
   }
   .number{

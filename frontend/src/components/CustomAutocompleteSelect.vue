@@ -147,7 +147,7 @@ export default {
   text-align: left;
   min-height: 20px;
   padding: 10px 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-md);
   background-color: var(--background-color-secondary);
   color: var(--text-primary-color);
@@ -156,11 +156,12 @@ export default {
 
 .custom-select.is-empty .selected-option {
   background-color: var(--background-color-secondary);
-  opacity: 0.6;
+  color: var(--text-secondary);
   cursor: not-allowed;
 }
 
 .selected-option.placeholder {
+  opacity: 1;
   color: var(--text-tertiary);
 }
 
@@ -171,7 +172,7 @@ export default {
   width: 100%;
   z-index: 20;
   background-color: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-top: none;
   border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
@@ -186,7 +187,8 @@ input {
 }
 
 input:focus {
-  outline: none;
+  outline: 2px solid var(--link-text);
+  outline-offset: -2px;
 }
 
 ul {
@@ -203,6 +205,7 @@ li {
 }
 
 li:hover, li.highlighted {
-  background-color: var(--contact-hover);
+  background-color: var(--accent);
+  color: var(--text-on-accent);
 }
 </style>

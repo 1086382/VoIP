@@ -1,6 +1,7 @@
 <template>
     <div>
         <div class="login-box dark-mode p-3">
+            <theme-button id-hide="true" />
             <h1 class="dark-mode">Signup</h1>
             <form @submit.prevent="handleSubmit" class="ml-2 mr-2">
               <div class="form-group mt-4">
@@ -64,11 +65,13 @@
 
 <script>
 import useVuelidate from '@vuelidate/core'
+import ThemeButton from '@/components/ThemeButton.vue'
 
 import { required, minLength, sameAs } from '@vuelidate/validators'
 import { combineURLs } from '@/helper'
 
 export default {
+  components: { ThemeButton },
   setup() { return { v$: useVuelidate() } },
   name: 'Signup',
   data () {
