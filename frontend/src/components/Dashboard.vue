@@ -3,7 +3,6 @@
     <check-dir />
     <call-view
       :contacts="contacts"
-      ref="callView"
       v-if="activeCallTab"
     ></call-view>
     <div id="loader" v-if="isLoading">
@@ -90,10 +89,6 @@
           </h1>
         </div>
         <div class="d-flex m-auto" v-if="activeChat">
-          <span style="cursor: pointer" @click="makeCall()" title="Delete">
-            <b-icon font-scale="2" icon="telephone" aria-hidden="true"></b-icon>
-          </span>
-          &nbsp;&nbsp;&nbsp;
           <span style="cursor: pointer" @click="deletechat()" title="Delete">
             <b-icon font-scale="2" icon="trash" aria-hidden="true"></b-icon>
           </span>
@@ -522,11 +517,6 @@ export default {
         this.isLoading = false;
       } else {
         this.isLoading = true;
-      }
-    },
-    makeCall() {
-      if (this.activeChat) {
-        this.$refs.callView.makeCall(this.activeChat._id);
       }
     },
     messageRefresh() {

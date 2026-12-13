@@ -1,6 +1,19 @@
 # VoIP V2 handoff
 
-Updated December 12, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
+Updated December 13, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
+
+## December 13, 2026 — Local GUI cleanup
+
+- Resume on `repair/app-cleanup` in `VoIP/VoIP-v2-app-cleanup`. The clean main worktree and GitHub fork main matched `7dfae456072b29dc9bbb645de7e8a508af89b848` before branching. No merge, push, deployment or live tests.
+- Removed both messaging call launchers and their exclusive handlers. Kept incoming calls and backend code intact. General now holds the existing SMS and theme controls. Account Settings opens MFA through the same password verification flow. Both back arrows return to Account Settings.
+- Profile Settings now warns inline about messaging updates and call routing. Existing call settings are preserved unless replacement is checked. Changing number or provider or closing the modal clears consent. The existing provider check and setup for numbers without call settings remain in place.
+- Node 22.23.4 lockfile installs, five frontend tests, two provider tests, production build and fresh loopback MongoDB smoke passed. Vite still advises about large chunks. Temporary jsdom checks covered menu navigation, mocked verification and theme storage. Eight mocked save cases covered both providers, existing settings and override choice. Temporary ESLint 7 with the repository config reported 902 findings across five edited components versus 943 on main. No increase by file, rule and message. Source whitespace checks passed.
+- Next, manually check the following in an isolated browser with synthetic data and mocked providers. Native notifications and real browser layout remain unverified. Obtain separate approval before pushing or deploying.
+
+1. Check inbox and open chat on desktop and mobile. Confirm both call buttons are absent and Compose, Contacts and chat controls remain accessible.
+2. Open Settings → General. Toggle Dark Mode, adjust SMS preferences, test sound and desktop notifications, reload and verify persistence.
+3. Open Account Settings → MFA Settings. Check rejected and valid passwords, both back paths and the remaining settings links.
+4. Edit a profile. Check the inline warning, validation and failed-save feedback. Verify default preservation, explicit replacement and reset on number change or reopen. Save and reload without an override dialog.
 
 ## December 12, 2026 — Clean profile repairs promoted to main
 

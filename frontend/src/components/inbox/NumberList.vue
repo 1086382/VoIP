@@ -20,17 +20,6 @@
             </div>
             <div class="bd-highlight">
               <b-icon
-                font-scale="1.5"
-                icon="telephone"
-                aria-hidden="true"
-                class="m-2"
-                title="Call"
-                v-b-modal="'modal-tall'"
-                style="cursor:pointer;"
-              ></b-icon>
-            </div>
-            <div class="bd-highlight">
-              <b-icon
                 v-b-modal="'modal-2'"
                 font-scale="1.5"
                 icon="pencil-square"
@@ -182,8 +171,14 @@
       </div>
     </div>
     <!-- setting modal -->
-    <b-modal ref="my-modal" id="modal-1" size="lg" title="Settings" no-footer>
-      <theme-button id-hide="false" />
+    <b-modal ref="my-modal" id="modal-1" size="lg" title="Profile Settings" no-footer @hidden="resetCallOverride">
+      <div class="small mb-3">
+        <p class="mb-1">Saving updates messaging for the selected number. Replacing existing call settings can interrupt call routing.</p>
+        <label>
+          <input type="checkbox" v-model="replaceCallSettings" />
+          Replace existing call settings on save
+        </label>
+      </div>
       <form @submit.prevent="handleSubmit" class="ml-2 mr-2">
         <p v-if="numberLookup[selected]?.message" role="status" class="text-danger mt-2">
           {{ numberLookup[selected].message }}
@@ -520,7 +515,6 @@
 import ApiService from '@/core/services/api.service';
 import useVuelidate from '@vuelidate/core'
 import { useId } from 'vue';
-import ThemeButton from "@/components/ThemeButton.vue";
 import ProfileView from "@/components/setting/ProfileView.vue";
 import Contact from "@/components/setting/Contact.vue";
 import { required } from "@vuelidate/validators";
@@ -534,7 +528,6 @@ export default {
   setup() { return { v$: useVuelidate(), telnyxKeyInputId: useId() } },
   components: {
     ProfileView,
-    ThemeButton,
     Contact,
     Setting,
     CustomAutocompleteSelect
@@ -578,8 +571,14 @@ export default {
         { text: "Twilio", value: "twilio" }
       ],
       selected: "telnyx",
+      replaceCallSettings: false,
       showDelete: false
     };
+  },
+  watch: {
+    selected: 'resetCallOverride',
+    'user.number': 'resetCallOverride',
+    'user.twilio_number': 'resetCallOverride'
   },
   computed: {
     filteredNumbers() {
@@ -648,6 +647,9 @@ export default {
     });
   },
   methods: {
+    resetCallOverride () {
+      this.replaceCallSettings = false
+    },
     pullRefreshFunction($this) {
       $this.getNumberList();
       $this.getOneProfile();
@@ -1048,78 +1050,29 @@ export default {
                   }
                 }
               }
-              if (isCall) {
-                this.$swal
-                  .fire({
-                    icon: "warning",
-                    title: "Call Setting",
-                    text:
-                      "The call setting is already available. Do you want to override the call setting?",
-                    showDenyButton: true,
-                    confirmButtonText: "Yes, override it",
-                    denyButtonText: `No, Keep old`
-                  })
-                  .then(result => {
-                    var updateCallSetting = false;
-                    if (result.isConfirmed) {
-                      updateCallSetting = true;
-                      sendData.override = "true";
-                    } else if (result.isDenied) {
-                      updateCallSetting = true;
-                      sendData.override = "false";
-                    }
-                    if (updateCallSetting) {
-                      this.isLoading = true;
-                      var request = {
-                        data: sendData,
-                        url: "setting/create"
-                      };
-                      this.$store
-                        .dispatch(post, request)
-                        .then(response => {
-                          if (response) {
-                            this.$refs["my-modal"].hide();
-                            this.activeProfile = response.data;
-                            this.hideShowDeleteIcon(response.data);
-                            this.$refs.childComponent.getallProfile();
-                            EventBus.emit("clicked", true);
-                            EventBus.emit("changeProfile2", true);
-                            this.v$.$reset();
-                          }
-                          this.isLoading = false;
-                        })
-                        .catch(e => {
-                          this.isLoading = false;
-                          console.log(e);
-                        });
-                    }
-                  });
-              } else {
-                sendData.override = "true";
-                var request = {
-                  data: sendData,
-                  url: "setting/create"
-                };
-                this.$store
-                  .dispatch(post, request)
-                  .then(response => {
-                    if (response) {
-                      this.$refs["my-modal"].hide();
-                      this.activeProfile = response.data;
-                      this.hideShowDeleteIcon(response.data);
-                      this.$refs.childComponent.getallProfile();
-                      EventBus.emit("clicked", true);
-                      EventBus.emit("changeProfile2", true);
-                      this.v$.$reset();
-                    }
-                    this.isLoading = false;
-                  })
-                  .catch(e => {
-                    this.isLoading = false;
-                    console.log(e);
-                  });
-              }
-              // console.log(response)
+              sendData.override = String(!isCall || this.replaceCallSettings)
+              var request = {
+                data: sendData,
+                url: "setting/create"
+              };
+              return this.$store
+                .dispatch(post, request)
+                .then(response => {
+                  if (response) {
+                    this.$refs["my-modal"].hide();
+                    this.activeProfile = response.data;
+                    this.hideShowDeleteIcon(response.data);
+                    this.$refs.childComponent.getallProfile();
+                    EventBus.emit("clicked", true);
+                    EventBus.emit("changeProfile2", true);
+                    this.v$.$reset();
+                  }
+                  this.isLoading = false;
+                })
+                .catch(e => {
+                  this.isLoading = false;
+                  console.log(e);
+                });
             }
             this.isLoading = false;
           })

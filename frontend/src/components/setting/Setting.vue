@@ -4,24 +4,18 @@
       <b-offcanvas id="sidebar-email-setting" title="Settings" shadow backdrop>
           <div v-if="activeMenu == 'setting'">
             <ul class="list-group">
+              <li class="list-group-item" @click="enableMenu('general')" style="cursor: pointer">
+                <b-icon icon="gear-fill" font-scale="1" aria-hidden="true" class="mx-2"></b-icon>General
+              </li>
               <li class="list-group-item" @click="enableMenu('email')" style="cursor: pointer">
                 <b-icon icon="envelope" font-scale="1" aria-hidden="true" class="mx-2"></b-icon>Email Settings</li>
-              <!--<li class="list-group-item" @click="enableMenu('call')" style="cursor: pointer">
-                <b-icon icon="telephone-x" font-scale="1" aria-hidden="true" class="mx-2"></b-icon>Call Settings</li> -->
               <li class="list-group-item" v-b-modal="'modal-1'"  style="cursor: pointer">
                 <b-icon icon="person-badge" font-scale="1" aria-hidden="true" class="mx-2"></b-icon>Profile Settings
               </li>
               <li class="list-group-item" @click="enableMenu('account')" style="cursor: pointer">
                 <b-icon icon="person" font-scale="1" aria-hidden="true" class="mx-2"></b-icon>Account Settings
               </li>
-              <li class="list-group-item" @click="passwordEnable('mfa')" style="cursor: pointer">
-                <b-icon icon="shield-lock" font-scale="1" aria-hidden="true" class="mx-2"></b-icon>MFA Settings
-              </li>
             </ul>
-            <details class="mt-3">
-              <summary>SMS notifications</summary>
-              <sms-notification-settings v-if="smsNotificationsAvailable" class="mt-2" />
-            </details>
             <div class="version">{{ versionOption }}</div>
           </div>
           <div v-if="activeMenu == 'email'">
@@ -36,27 +30,21 @@
             <email-setting></email-setting>
           </div>
 
-          <div v-if="activeMenu == 'call'">
-            <div class="d-flex justify-content-between">
-              <div class="p-2 bd-highlight">
-                <h4>Call Settings</h4>
-              </div>
-              <div class="p-2 bd-highlight">
-                <b-icon icon="arrow-left" style="cursor: pointer" font-scale="2" aria-hidden="true" @click="enableMenu('setting')"></b-icon>
-              </div>
+          <div v-if="activeMenu == 'general'">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h4>General</h4>
+              <button type="button" class="btn p-2" aria-label="Back to Settings" @click="enableMenu('setting')">
+                <b-icon icon="arrow-left" font-scale="2" aria-hidden="true"></b-icon>
+              </button>
             </div>
-            <call-setting></call-setting>
-          </div>
-          <div v-if="activeMenu == 'profile'">
-            <div class="d-flex justify-content-between">
-              <div class="p-2 bd-highlight">
-                <h4>Profile Settings</h4>
-              </div>
-              <div class="p-2 bd-highlight">
-                <b-icon icon="arrow-left" style="cursor: pointer" font-scale="2" aria-hidden="true" @click="enableMenu('setting')"></b-icon>
-              </div>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <label for="checkbox">Dark Mode</label>
+              <theme-button id-hide="false" />
             </div>
-            Profile settings
+            <details v-if="smsNotificationsAvailable">
+              <summary>SMS notifications</summary>
+              <sms-notification-settings class="mt-2" />
+            </details>
           </div>
 
           <div v-if="activeMenu == 'account'">
@@ -69,7 +57,7 @@
               </div>
             </div>
             <div>
-              <account-setting></account-setting>
+              <account-setting @open-mfa="passwordEnable('mfa')" />
             </div>
           </div>
 
@@ -79,7 +67,7 @@
                 <h4>MFA Settings</h4>
               </div>
               <div class="p-2 bd-highlight">
-                <b-icon icon="arrow-left" style="cursor: pointer" font-scale="2" aria-hidden="true" @click="enableMenu('setting')"></b-icon>
+                <b-icon icon="arrow-left" style="cursor: pointer" font-scale="2" aria-hidden="true" @click="enableMenu('account')"></b-icon>
               </div>
             </div>
             <div>
@@ -93,7 +81,7 @@
                 <h4>Password Verification</h4>
               </div>
               <div class="p-2 bd-highlight">
-                <b-icon icon="arrow-left" style="cursor: pointer" font-scale="2" aria-hidden="true" @click="enableMenu('setting')"></b-icon>
+                <b-icon icon="arrow-left" style="cursor: pointer" font-scale="2" aria-hidden="true" @click="enableMenu('account')"></b-icon>
               </div>
             </div>
             <div  class="m-2">
@@ -111,7 +99,7 @@
 </template>
 <script>
 import EmailSetting from './EmailSetting.vue'
-import CallSetting from './CallSetting.vue'
+import ThemeButton from '../ThemeButton.vue'
 import AccountSetting from './account/AccountSetting.vue'
 import SmsNotificationSettings from './SmsNotificationSettings.vue'
 import Mfa from './security/Mfa.vue'
@@ -119,7 +107,7 @@ import { post } from '../../core/module/common.module'
 // import { post } from '../core/module/common.module'
 export default {
 inject: ['getSmsNotifications'],
-components: { EmailSetting, CallSetting, AccountSetting, Mfa, SmsNotificationSettings },
+components: { EmailSetting, ThemeButton, AccountSetting, Mfa, SmsNotificationSettings },
 computed: {
   smsNotificationsAvailable() { return Boolean(this.getSmsNotifications()); }
 },

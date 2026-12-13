@@ -347,25 +347,6 @@ export default {
           })
       }
     },
-    makeCall (number) {
-      this.muted = false
-      this.onPhone = true
-      this.number = number
-      var n = number.replace(/\D/g, '')
-      var profileLocal = JSON.parse(localStorage.getItem('activeProfile'))
-      if (this.callType === 'twilio') {
-        this.connection = Device.connect({ number: n, twilio_number: profileLocal.number })
-      } else {
-        this.newCall = this.client.newCall({
-          destinationNumber: n,
-          callerNumber: profileLocal.number
-        })
-      }
-      this.call_text = 'Calling ' + n
-      this.$refs['modalTall'].show()
-      // this.$refs.myModalRef.show()
-      // document.getElementById('incomingCallModel').click()
-    },
     acceptCall () {
       if (this.callType === 'twilio') {
         this.connection.accept()
