@@ -2,6 +2,13 @@
 
 Updated December 12, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
 
+## December 12, 2026 — Clean profile repairs promoted to main
+
+- The owner approved promoting the profile fixes to `1086382/VoIP`. The previous GitHub main was `62fa59762df641c232d6dd085ae9bd39fa6fd808`. Main fast-forwarded to `f136e1f9ad3fce22b2af220da22cfb5d5ac4c9cb`, followed by this status-only commit. Keep `repair/profile-settings-clean` at that repair SHA for historical reference. The separate SIP work remains excluded.
+- Resume from `main` in `VoIP/VoIP-v2-main`, tracking `fork/main`. The original `VoIP/VoIP-v2` checkout remains on `local-v2`. Earlier tracking and testing notes below describe prior sessions.
+- Fresh Node 22.23.4 lockfile installs passed. The Vite build matched the tracked assets with the existing chunk-size advisory. All five frontend tests and both mocked provider lookup tests passed. A fresh loopback MongoDB smoke test passed for profile saves, cross-owner rejection, signed inbound SMS and delivery status.
+- GitHub promotion only, with `[skip render]`. No live database, provider, or Render changes were requested. Browser and live service behavior were not retested. Before any separately approved deployment, verify the live SHA for rollback and the intended deployment commit.
+
 ## December 12, 2026 — Clean profile repairs ready for GitHub testing
 
 - Branch `repair/profile-settings-clean` starts at fork main `62fa597`. Ported source from `cdf8740`, `c8fa4f2` and `1212204`. Both providers now await owner-scoped profile renames, use Vue 3 number selection and show sanitized lookup feedback while ignoring stale replies. Rebuilt Vite assets from this branch. No SIP branch dependencies, voice changes or generated bundles were imported. Existing main calling code remains.
