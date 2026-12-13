@@ -51,6 +51,7 @@
     --chat-me: #FBB03B;
     --theme-orange: #FBB03B;
     --chat-background: #FFFFFF;
+    --editor-background: #FFFFFF;
     --contact-list: #F5F5F7;
     --contact-highlighted: rgba(251,176,59,0.16);
     --contact-hover: #EDEDF0;
@@ -99,9 +100,10 @@
     --accent-color: #2C2C2E;
     --text-primary-color: #F5F5F7;
     --buttun-color: #FBB03B;
-    --chat-you: #2C2C2E;
+    --chat-you: #34353A;
     --chat-me: #FBB03B;
-    --chat-background: #0B0B0D;
+    --chat-background: #1B1C20;
+    --editor-background: #38393F;
     --contact-list: #151517;
     --contact-highlighted: rgba(251,176,59,0.22);
     --contact-hover: #242426;
@@ -556,6 +558,10 @@ input::placeholder, textarea::placeholder, .form-control::placeholder {
     margin: auto;
 }
 
+section#drop-area1 {
+    background-color: var(--chat-background);
+}
+
 .wrap-chat {
     /*height: calc(100% - 120px);*/
     display: flex;
@@ -759,6 +765,11 @@ a, a:hover {
 }
 .modal-content{
     background-color: var(--background-color-primary);
+}
+:is(#modal-1, #modal-contact) .modal-content {
+    background-color: var(--editor-background);
+    border-color: var(--control-border);
+    box-shadow: 0 12px 36px var(--overlay);
 }
 .close, #sidebar-email-setting .offcanvas-header .close {
     width: 34px;

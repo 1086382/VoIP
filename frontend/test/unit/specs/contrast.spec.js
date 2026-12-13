@@ -28,7 +28,7 @@ for (const selector of [':root', ':root.dark-theme']) {
       assert.ok(ratio >= minimum, foreground + ' on ' + background + ' measured ' + ratio)
     }
 
-    for (const surface of ['surface', 'background-color-primary', 'background-color-secondary', 'contact-hover', 'accent-color', 'chat-you']) {
+    for (const surface of ['surface', 'background-color-primary', 'background-color-secondary', 'contact-hover', 'accent-color', 'chat-you', 'chat-background', 'editor-background']) {
       for (const text of ['text-primary-color', 'text-secondary', 'text-tertiary', 'link-text', 'destructive', 'success', 'warning']) {
         check(text, surface)
       }

@@ -2,6 +2,13 @@
 
 Updated December 13, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
 
+## December 13, 2026 — Popup and message pane follow-up
+
+- Resume on `repair/app-cleanup` in `VoIP/VoIP-v2-app-cleanup`. Started clean at `9ef8960`, verified on the GitHub fork. This follow-up is authorized for a testing push to the same branch only. No merge or deployment.
+- Profile Settings and the shared Add/Edit Contact dialog now use lighter charcoal (#38393F) in dark mode, plus a border and shadow in both modes. The dark conversation pane is #1B1C20 and incoming bubbles are #34353A to preserve separation. Light backgrounds remain white. Extended the palette tests and rebuilt Vite assets.
+- Node 22 build passed with the existing chunk warning. Ten frontend tests, two provider tests and ESLint on the changed spec passed. The unchanged isolated MongoDB smoke failed once at line 174 as previously observed, then passed on a fresh database. The ordering issue remains open.
+- Verified computed backgrounds in both themes using local Chromium with synthetic data. Reviewed masked dark-mode screenshots of both editors and the open conversation. Axe reported no confirmed text contrast failures, with obscured background elements unresolved. Next, compare the two popups against the dimmed inbox and check bubble separation on the target desktop and mobile displays.
+
 ## December 13, 2026 — GUI readability audit
 
 - Resume in `VoIP/VoIP-v2-app-cleanup` on `repair/app-cleanup`. The worktree started clean at `4cc9bda`, matching the cached fork branch. This local batch follows the contact changes. The workspace handoff covers an earlier main promotion. No merge, push, deployment, live account access or carrier testing.
