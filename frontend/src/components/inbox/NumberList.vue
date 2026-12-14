@@ -167,8 +167,8 @@
       </div>
     </div>
     <!-- setting modal -->
-    <b-modal ref="my-modal" id="modal-1" size="lg" title="Profile Settings" no-footer @hidden="resetCallOverride">
-      <div class="small mb-3">
+    <b-modal ref="my-modal" id="modal-1" size="lg" title="Profile Settings" no-footer @hidden="closeSettings">
+      <div v-if="selected === 'telnyx'" class="small mb-3">
         <p class="mb-1">Saving updates messaging for the selected number. Replacing existing call settings can interrupt call routing.</p>
         <label>
           <input type="checkbox" v-model="replaceCallSettings" />
@@ -183,6 +183,7 @@
           id="btn-radios-2"
           v-model="selected"
           :options="options"
+          :disabled="!!user.number && !!user.type && showDelete"
           button-variant="outline-primary"
           size="lg"
           name="radio-btn-outline"
@@ -357,143 +358,25 @@
             </div>
           </div>
         </div>
-        <div class="card form-group mt-4 overflow-visible-card" v-if="selected == 'twilio'">
+        <div v-if="selected === 'didforsale'" class="card form-group mt-4 overflow-visible-card">
           <div class="card-body">
-            <div class="row mb-2">
-              <div class="col-auto col-lg-3 m-auto">
-                <label>
-                  <b-icon icon="key" aria-hidden="true"></b-icon>
-                  <b>Twilio</b> SID
-                </label>
-              </div>
-              <div class="col-12 col-sm col-lg-9 m-auto">
-                <input
-                  class="form-control"
-                  type="text"
-                  placeholder="Twilio SID"
-                  v-model="user.twilio_sid"
-                  :class="{
-                    'is-invalid':
-                      submitted &&
-                      v$.user.twilio_sid.$error &&
-                      user.profile == ''
-                  }"
-                />
-                <div
-                  v-if="
-                    submitted && v$.user.twilio_sid.$error && user.profile == ''
-                  "
-                  class="invalid-feedback"
-                >
-                  <span v-if="v$.user.twilio_sid.required.$invalid"
-                    >Twilio sid is required</span
-                  >
-                </div>
-              </div>
-            </div>
-
-            <div class="row mb-2">
-              <div class="col-auto col-lg-3 m-auto">
-                <label>
-                  <b-icon icon="key" aria-hidden="true"></b-icon>
-                  <b>Twilio</b> Token
-                </label>
-              </div>
-              <div class="col-12 col-sm col-lg-9 m-auto">
-                <input
-                  class="form-control "
-                  type="text"
-                  placeholder="Twilio Token"
-                  v-model="user.twilio_token"
-                  :class="{
-                    'is-invalid':
-                      submitted &&
-                      v$.user.twilio_token.$error &&
-                      user.profile == ''
-                  }"
-                />
-                <div
-                  v-if="
-                    submitted &&
-                      v$.user.twilio_token.$error &&
-                      user.profile == ''
-                  "
-                  class="invalid-feedback"
-                >
-                  <span v-if="v$.user.twilio_token.required.$invalid"
-                    >Twilio token is required</span
-                  >
-                </div>
-              </div>
-            </div>
-            <div class="row mb-2">
-              <div class="col-auto m-auto">
-                <button
-                  class="dark-mode btn btn-secondary btn-sm"
-                  type="button"
-                  id="get-number-twilio"
-                  :disabled="numberLookup.twilio.loading"
-                  @click="getNumbers('twilio')"
-                >
-                  <b-icon icon="telephone-plus" aria-hidden="true"></b-icon>
-                  {{ numberLookup[selected].loading ? "Loading numbers…" : "Get Number" }}
-                </button>
-              </div>
-              <div class="col col-lg-6 m-auto">
-                <div class="form-group">
-                  <custom-autocomplete-select
-                  v-model="user.twilio_number"
-                  :options="twilioNumbers"
-                  labelProp="phoneNumber"
-                  valueProp="phoneNumber"
-                ></custom-autocomplete-select>
-                  <!-- <select
-                    class=""
-                    v-model="user.twilio_number"
-                    :class="{
-                      'is-invalid':
-                        submitted &&
-                        v$.user.twilio_number.$error &&
-                        user.profile == ''
-                    }"
-                  >
-                    <option
-                      v-for="twilioNumber in twilioNumbers"
-                      :key="twilioNumber.sid"
-                      :value="twilioNumber.phoneNumber"
-                      >{{ twilioNumber.phoneNumber }}</option
-                    >
-                  </select> -->
-                  <div
-                    v-if="
-                      submitted &&
-                        v$.user.twilio_number.$error &&
-                        user.profile == ''
-                    "
-                    class="invalid-feedback"
-                  >
-                    <span v-if="v$.user.twilio_number.required.$invalid"
-                      >Number is required</span
-                    >
-                  </div>
-                </div>
-              </div>
-              <div class="col-auto m-auto">
-                <span
-                  class="float-right"
-                  style="cursor: pointer;"
-                  @click="deleteApiKey()"
-                  title="Delete"
-                  v-if="showDelete"
-                >
-                  <b-icon
-                    font-scale="1.5"
-                    icon="trash"
-                    aria-hidden="true"
-                  ></b-icon>
-                </span>
-              </div>
-            </div>
+            <p>Outbound SMS only. Incoming messages, delivery reports, attachments and calling are unavailable.</p>
+            <p v-if="showDelete">Configured for {{ user.number }}. Leave both fields blank to keep your credentials.</p>
+            <label class="form-label" for="dfs-key">DIDForSale API key</label>
+            <input id="dfs-key" class="form-control mb-3" type="password" autocomplete="new-password"
+                   v-model.trim="user.didforsale_key" @input="clearDidNumbers" />
+            <label class="form-label" for="dfs-token">Access token</label>
+            <input id="dfs-token" class="form-control mb-3" type="password" autocomplete="new-password"
+                   v-model.trim="user.didforsale_token" @input="clearDidNumbers" />
+            <button type="button" class="btn btn-secondary mb-2" :disabled="numberLookup.didforsale.loading"
+                    @click="getNumbers('didforsale')">
+              {{ numberLookup.didforsale.loading ? "Loading numbers…" : "Get Number" }}
+            </button>
+            <custom-autocomplete-select v-model="user.didforsale_number" :options="didforsaleNumbers"
+                                        labelProp="phoneNumber" valueProp="phoneNumber" />
+            <button v-if="showDelete" type="button" class="btn btn-outline-danger mt-3" @click="deleteApiKey()">
+              Disconnect DIDForSale
+            </button>
           </div>
         </div>
         <div class="d-grid d-md-flex">
@@ -536,9 +419,9 @@ export default {
         api_key: "",
         telnyx_public_key: "",
         number: "",
-        twilio_sid: "",
-        twilio_token: "",
-        twilio_number: "",
+        didforsale_key: "",
+        didforsale_token: "",
+        didforsale_number: "",
         profile: ""
       },
       query: "",
@@ -559,14 +442,14 @@ export default {
       headers: null,
       numberLookup: {
         telnyx: { loading: false, message: "", request: 0 },
-        twilio: { loading: false, message: "", request: 0 },
+        didforsale: { loading: false, message: "", request: 0 },
       },
       tNumbers: [],
-      twilioNumbers: [],
+      didforsaleNumbers: [],
       activeItem: null,
       options: [
         { text: "Telnyx", value: "telnyx" },
-        { text: "Twilio", value: "twilio" }
+        { text: "DIDForSale", value: "didforsale" }
       ],
       selected: "telnyx",
       replaceCallSettings: false,
@@ -576,7 +459,7 @@ export default {
   watch: {
     selected: 'resetCallOverride',
     'user.number': 'resetCallOverride',
-    'user.twilio_number': 'resetCallOverride'
+    'user.didforsale_number': 'resetCallOverride'
   },
   computed: {
     filteredNumbers () {
@@ -592,9 +475,6 @@ export default {
     user: {
       api_key: { required },
       number: { required },
-      twilio_sid: { required },
-      twilio_token: { required },
-      twilio_number: { required },
       profile: { required }
     }
   },
@@ -636,6 +516,46 @@ export default {
     });
   },
   methods: {
+    clearDidNumbers () {
+      this.numberLookup.didforsale.request++;
+      this.numberLookup.didforsale.loading = false;
+      this.numberLookup.didforsale.message = "";
+      this.didforsaleNumbers = [];
+      this.user.didforsale_number = "";
+    },
+    closeSettings () {
+      this.resetCallOverride();
+      this.clearDidNumbers();
+      if (this.user.type === "didforsale" && this.user.number) {
+        this.user.didforsale_number = this.user.number;
+        this.didforsaleNumbers = [{ phoneNumber: this.user.number }];
+      }
+      this.user.didforsale_key = "";
+      this.user.didforsale_token = "";
+    },
+    async saveDidForSale () {
+      const profile = this.user;
+      const lookup = this.numberLookup.didforsale;
+      if (this.isLoading || lookup.loading) return;
+      this.isLoading = true;
+      ApiService.setHeader();
+      try {
+        const { data } = await ApiService.post("setting/create", {
+          type: "didforsale", setting: profile._id, profile: profile.profile,
+          didforsale_key: profile.didforsale_key, didforsale_token: profile.didforsale_token,
+          number: profile.didforsale_number
+        });
+        if (this.user !== profile || this.activeProfile?._id !== profile._id) return;
+        this.$refs["my-modal"].hide();
+        this.$refs.childComponent.changeProfile(data.data);
+        this.$refs.childComponent.getallProfile();
+        this.v$.$reset();
+      } catch (error) {
+        lookup.message = error.response?.data?.message || "Could not save DIDForSale settings.";
+      } finally {
+        this.isLoading = false;
+      }
+    },
     resetCallOverride () {
       this.replaceCallSettings = false
     },
@@ -742,7 +662,7 @@ export default {
     hideShowDeleteIcon(response) {
       if (response.type === "telnyx" && response.api_key) {
         this.showDelete = true;
-      } else if (response.type === "twilio" && response.twilio_sid) {
+      } else if (response.type === "didforsale" && response.number) {
         this.showDelete = true;
       } else {
         this.showDelete = false;
@@ -761,12 +681,13 @@ export default {
           if (response?.data && this.activeProfile?._id === profileId) {
             this.user = response.data;
             this.hideShowDeleteIcon(response.data);
-            this.user.twilio_number = response.data.number;
-            if (response.data.number) {
-              // this.socket.emit('join_channel', this.user.number)
+            this.clearDidNumbers();
+            if (response.data.type === "didforsale" && response.data.number) {
+              this.user.didforsale_number = response.data.number;
+              this.didforsaleNumbers = [{ phoneNumber: response.data.number }];
             }
             this.selected = response.data.type;
-            this.getNumbers(response.data.type, false);
+            if (this.selected === "telnyx") this.getNumbers("telnyx", false);
           }
         })
         .catch(e => {
@@ -822,11 +743,11 @@ export default {
                   this.user.api_key = "";
                   this.user.telnyx_public_key = "";
                   this.user.number = "";
-                  this.user.twilio_sid = "";
-                  this.user.twilio_token = "";
-                  this.user.twilio_number = "";
+                  this.user.didforsale_key = "";
+                  this.user.didforsale_token = "";
+                  this.user.didforsale_number = "";
                   this.tNumbers = [];
-                  this.twilioNumbers = [];
+                  this.didforsaleNumbers = [];
                   this.activeProfile = response.data;
                   localStorage.removeItem("activeProfile");
                   this.$refs["my-modal"].hide();
@@ -868,6 +789,7 @@ export default {
             this.$store
               .dispatch(post, request)
               .then(response => {
+                if (!response) return;
                 this.$swal({
                   icon: "success",
                   title: "Success",
@@ -876,12 +798,12 @@ export default {
                 this.user.api_key = "";
                 this.user.telnyx_public_key = "";
                 this.user.number = "";
-                this.user.twilio_sid = "";
-                this.user.twilio_token = "";
-                this.user.twilio_number = "";
+                this.user.didforsale_key = "";
+                this.user.didforsale_token = "";
+                this.user.didforsale_number = "";
                 this.tNumbers = [];
-                this.twilioNumbers = [];
-                this.activeProfile = response.data;
+                this.didforsaleNumbers = [];
+                this.$refs.childComponent.changeProfile(response.data);
                 this.hideShowDeleteIcon(response.data);
                 this.$refs.childComponent.getallProfile();
               })
@@ -896,26 +818,26 @@ export default {
     },
     async getNumbers(type, showFeedback = true) {
       const lookup = this.numberLookup[type];
-      if (!lookup) return;
+      if (!lookup || !["telnyx", "didforsale"].includes(type)) return;
       const telnyx = type === "telnyx";
       const profile = this.user;
-      const list = telnyx ? "tNumbers" : "twilioNumbers";
+      const list = telnyx ? "tNumbers" : "didforsaleNumbers";
       const request = ++lookup.request;
       lookup.loading = false;
       lookup.message = "";
       this[list] = [];
-      const values = telnyx ? ["api_key"] : ["twilio_sid", "twilio_token"];
+      const values = telnyx ? ["api_key"] : ["didforsale_key", "didforsale_token"];
       const payload = { type };
       for (const field of values) {
         payload[field] = profile[field]?.trim() || "";
       }
       if (values.some(field => !payload[field])) {
         if (showFeedback) lookup.message = telnyx ? "Enter your Telnyx API key first."
-          : "Enter your Twilio account SID and auth token first.";
+          : "Enter your DIDForSale API key and access token first.";
         return;
       }
 
-      const isCurrent = () => request === lookup.request && this.user === profile
+      const isCurrent = () => this.selected === type && request === lookup.request && this.user === profile
         && values.every(field => (profile[field]?.trim() || "") === payload[field]);
       lookup.loading = true;
       ApiService.setHeader();
@@ -937,50 +859,21 @@ export default {
     },
     handleSubmit(e) {
       if (this.user._id !== this.activeProfile?._id) return;
+      if (this.selected === "didforsale") return this.saveDidForSale();
       if (this.selected === "telnyx" && this.user.api_key && this.user.number && !this.user.telnyx_public_key) {
         this.$swal.fire("Enter the Telnyx webhook signing public key", "", "warning");
         return;
       }
       this.submitted = true;
       this.v$.$touch();
-      if (
-        // eslint-disable-next-line eqeqeq
-        this.user.profile != "" ||
-        (this.selected === "telnyx" &&
-          !this.v$.user.api_key.$error &&
-          !this.v$.user.number.$error &&
-          !this.v$.user.profile.$error) ||
-        // eslint-disable-next-line eqeqeq
-        this.user.profile != "" ||
-        (this.selected === "twilio" &&
-          !this.v$.user.twilio_sid.$error &&
-          !this.v$.user.twilio_token.$error &&
-          !this.v$.user.twilio_number.$error &&
-          !this.v$.user.profile.$error)
-      ) {
-        let sid = "";
-        if (this.selected === "telnyx") {
-          for (var i = 0; i < this.tNumbers.length; i++) {
-            if (this.tNumbers[i].phone_number === this.user.number) {
-              sid = this.tNumbers[i].id;
-            }
-          }
-        } else {
-          for (var j = 0; j < this.twilioNumbers.length; j++) {
-            if (this.twilioNumbers[j].phoneNumber === this.user.twilio_number) {
-              sid = this.twilioNumbers[j].sid;
-            }
-          }
-        }
+      if (this.selected === "telnyx" && this.user.profile?.trim()) {
+        const sid = this.tNumbers.find(item => item.phone_number === this.user.number)?.id || "";
         var sendData = {
           api_key: this.user.api_key,
           number: this.user.number,
           user: this.userdata._id,
           sid: sid,
           type: this.selected,
-          twilio_sid: this.user.twilio_sid,
-          twilio_token: this.user.twilio_token,
-          twilio_number: this.user.twilio_number,
           setting: this.activeProfile._id,
           profile: this.user.profile
         };
@@ -1006,26 +899,6 @@ export default {
                 isCall = true;
               }
 
-              if (this.selected === "twilio") {
-                var appSidavilable = false;
-                if (
-                  response.data.voiceApplicationSid !== undefined &&
-                  response.data.voiceApplicationSid &&
-                  response.data.voiceApplicationSid !== ""
-                ) {
-                  isCall = true;
-                  appSidavilable = true;
-                }
-                if (!appSidavilable) {
-                  if (
-                    response.data.voiceUrl !== undefined &&
-                    response.data.voiceUrl &&
-                    response.data.voiceUrl !== ""
-                  ) {
-                    isCall = true;
-                  }
-                }
-              }
               sendData.override = String(!isCall || this.replaceCallSettings)
               var request = {
                 data: sendData,

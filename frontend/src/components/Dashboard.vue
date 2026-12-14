@@ -216,7 +216,7 @@
                 v-model="messageBody"
                 v-on:keyup.enter="sendSms"
               />
-              <a class="m-2" @click="file_upload()" href="javascript:void(0)">
+              <a v-if="activeProfile?.type !== 'didforsale'" class="m-2" @click="file_upload()" href="javascript:void(0)">
                 <b-icon icon="paperclip" scale="2"></b-icon>
               </a>
             </div>
@@ -287,7 +287,7 @@
             <span v-if="v$.sms.message.required.$invalid">Message is required</span>
           </div>
         </div>
-        <div class="input-group mb-3">
+        <div v-if="activeProfile?.type !== 'didforsale'" class="input-group mb-3">
           <div class="input-group-prepend">
             <span
               class="input-group-text paperClip chat-input"
@@ -584,6 +584,7 @@ export default {
       this.handleFiles(files);
     },
     handleFiles(files, modelFile = false) {
+      if (this.activeProfile?.type === "didforsale") return;
       if (modelFile) {
         this.modelMms = true;
         var filesData = [];
@@ -643,6 +644,7 @@ export default {
       xhr.send(formData);
     },
     highlight(e) {
+      if (this.activeProfile?.type === "didforsale") return;
       document.getElementById("drop-area").style.display = "block";
       this.dropArea.classList.add("highlight");
     },
@@ -656,6 +658,10 @@ export default {
     activeProfileView(profile) {
       if (profile?.refresh) {
         this.messages = [];
+      }
+      if (profile?.type === "didforsale") {
+        this.uploadedImages = [];
+        this.modelFileValu = "";
       }
       this.activeProfile = profile;
     },
@@ -701,6 +707,7 @@ export default {
         });
     },
     sendSms() {
+      if (this.isLoading) return;
       this.isLoading = true;
       if (this.messageBody.trim() === "" && this.uploadedImages.length === 0) {
         this.$swal({
@@ -734,7 +741,11 @@ export default {
       this.$store
         .dispatch(post, request)
         .then((response) => {
-          if (response) {
+          if (response?.failures?.length) {
+            const summary = response.failures.map(item => item.number + " — " + item.reason).join(", ");
+            this.$swal.fire("Some submissions were unsuccessful", summary + ". " + response.message, "warning");
+          }
+          if (response && (response.status || response.data?.length)) {
             this.messageBody = "";
             this.sms.numbers = "";
             this.sms.message = "";
@@ -811,11 +822,13 @@ export default {
       this.sms.numbers = "";
     },
     handleSubmit2(e) {
+      if (this.isLoading) return;
       this.addRecipients();
       this.submitted2 = true;
       this.v$.$touch();
       this.isLoading = true;
       if (this.tags.length <= 0) {
+        this.isLoading = false;
         this.$swal({
           icon: "error",
           title: "Oops...",

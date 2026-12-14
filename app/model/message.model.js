@@ -1,6 +1,8 @@
 var mongoose = require('../../config/db.config');
 
-const Message = mongoose.model('Message', { 
+const schema = mongoose.Schema({
+    didforsale_reference: String,
+    didforsale_sms_id: String,
     sid: String,
     number: String,
     telnyx_number: String,
@@ -45,4 +47,7 @@ const Message = mongoose.model('Message', {
 });
 
 
-module.exports = Message;
+schema.index({ setting: 1, type: 1, didforsale_reference: 1 }, {
+    unique: true, partialFilterExpression: { didforsale_reference: { $type: 'string' } }
+});
+module.exports = mongoose.model('Message', schema);

@@ -69,6 +69,18 @@ The current full and production-only frontend audits each report three moderate 
 - Existing users need to sign in again. TOTP-enabled accounts receive an access token after the code is verified, and authenticated WebSockets join the account room automatically.
 - Legacy hardware-key login and enrollment are disabled. The saved records contain credential IDs without signing public keys, so a verified WebAuthn replacement will require re-enrollment. Accounts with TOTP can sign in with TOTP. Accounts with only a hardware key need a recovery path before rollout.
 - Outbound browser uploads accept one JPEG, PNG, or GIF per request, with a 10 MiB limit. The server assigns the filename extension, so an uploaded filename cannot determine how the browser interprets it. JSON requests are capped at 8 MiB and form-encoded requests at 1 MiB.
-- Inbound MMS downloads require a signed webhook for a configured number. Downloads are limited to 5 MiB per file from HTTPS URLs and redirects are blocked. Verify this against actual Telnyx and Twilio media delivery before rollout.
+- Inbound MMS downloads require a signed webhook for a configured number. Downloads are limited to 5 MiB per file from HTTPS URLs and redirects are blocked. Verify this against actual Telnyx media delivery before rollout.
 - For a future deployment, set Render to Node 22, use `npm ci` for the backend and `npm start` to launch. Set `NODE_ENV=production`, `HTTPS=true`, and `BASE_URL` to the deployed HTTPS URL. Preserve the existing database encryption key and configure each Telnyx profile's public signing key.
 - Live Render/Telnyx delivery, outbound SMS, provider calls, and broader browser coverage are pending. No GitHub push or live service change was made.
+
+## DIDForSale outbound SMS on feature/didforsale-sms
+
+This stage supports North American text messages only. It makes real requests when used with working credentials. Use synthetic fixtures for local tests. For the [official API](https://api.didforsale.com/documentation/), see the [research and staged plan](DIDForSale_Plan.txt).
+
+1. After separate live approval, confirm an authorized SMS-enabled number in the DIDForSale portal. Obtain an API key and access token from **Tools/Settings → API Control**. Store them securely. Keep the application's existing credentials encryption key unchanged.
+2. Over HTTPS, use **Add Profile**, select the empty profile, then open **Settings → Profile Settings → DIDForSale**. Enter both credentials, click **Get Number**, select the number and save. The server checks the inventory again on save. It does not activate numbers or change forwarding, SIP or voice settings.
+3. Leave both credential fields blank to rename a configured profile. To replace credentials, enter both again and select an eligible number. **Disconnect DIDForSale** clears the local link and credentials while retaining messages. It does not revoke provider access.
+4. Each distinct normalized recipient gets a separate submission. Carrier charges may apply. A sent message indicates API acceptance. Check the portal before retrying any uncertain outcome. A timeout or failed local write can follow an accepted submission.
+5. Leave forwarding unchanged. The proposed HTTPS paths `/api/setting/receive-sms/didforsale` and `/api/setting/sms-status/didforsale` under the public `BASE_URL` return 404. The app requests no receipts. Inbound SMS, delivery reports, MMS and calling are unavailable on this provider.
+
+Run `node --test test/*.cjs` and `npm --prefix frontend test`. With the fresh loopback MongoDB setup above, run `node scripts/didforsale-smoke.cjs` in addition to the normal local smoke. It creates a unique database name, generates synthetic credentials, mocks both providers and exercises internal callback processing without exposing an endpoint. Never use production data.

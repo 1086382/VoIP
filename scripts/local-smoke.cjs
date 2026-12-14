@@ -86,6 +86,11 @@ async function main() {
   const keyRoute = 'setting/telnyx-signing-key';
   const input = {setting: setting.insertedId, telnyx_public_key: signingKey};
   const auth = {token: login.token};
+  await expect(await post('setting/get-number', {type: 'didforsale'}), 401);
+  for (const type of ['twilio', 'didforsale']) {
+    await expect(await post('setting/receive-sms/' + type, {}), 404);
+    await expect(await post('setting/sms-status/' + type, {}), 404);
+  }
   for (const route of ['create', 'save/setting']) {
     await expect(await post('email/' + route, {}, auth), 404);
   }
@@ -98,10 +103,10 @@ async function main() {
   const otherOwner = await settings.insertOne({
     number: '+12025550199', type: 'telnyx', user: new mongoose.Types.ObjectId()
   });
-  const twilioProfile = await settings.insertOne({
-    number: '+12025550198', type: 'twilio', user: id
+  const didProfile = await settings.insertOne({
+    number: '+12025550198', type: 'didforsale', user: id
   });
-  for (const [type, record] of [['telnyx', setting], ['twilio', twilioProfile]]) {
+  for (const [type, record] of [['telnyx', setting], ['didforsale', didProfile]]) {
     const profile = `Synthetic profile via ${type}`;
     await expect(await post('setting/create', {
       type, profile, setting: otherOwner.insertedId,
@@ -115,7 +120,7 @@ async function main() {
     assert.equal(stored.profile, profile);
   }
   await expect(await post(keyRoute, {...input, setting: otherOwner.insertedId}, auth), 404);
-  await expect(await post(keyRoute, {...input, setting: twilioProfile.insertedId}, auth), 404);
+  await expect(await post(keyRoute, {...input, setting: didProfile.insertedId}, auth), 404);
   await expect(await post(keyRoute, {...input, telnyx_public_key: ' ' + signingKey + ' '}, auth), 200);
   assert.equal((await mongoose.connection.collection('settings').findOne({_id: setting.insertedId})).telnyx_public_key, signingKey);
 
@@ -173,6 +178,8 @@ async function main() {
   console.log('PASS CSV import, duplicates, owner isolation, rename, deletion and unchanged SMS');
 
   await messages.insertOne({
+    // Inbox sorts by ObjectId. Make the fixture later across independent Node processes.
+    _id: mongoose.Types.ObjectId.createFromTime(before._id.getTimestamp().getTime() / 1000 + 1),
     sid: outboundId, user: id, setting: setting.insertedId, type: 'send', status: 'sent',
     number: from, telnyx_number: number, created_at: new Date(), contact: foreign.insertedId
   });
@@ -181,7 +188,7 @@ async function main() {
   assert.equal(sent.type, 'send');
   assert.equal(sent.contact, undefined);
   assert.equal(displayName(contactIndex(await book(), String(id)), sent._id), 'Again');
-  assert.deepEqual(await inbox(twilioProfile.insertedId), []);
+  assert.deepEqual(await inbox(didProfile.insertedId), []);
   const delivery = JSON.stringify({data: {payload: {
     id: outboundId, from: {phone_number: number}, to: [{phone_number: from, status: 'delivered'}]
   }}});

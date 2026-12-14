@@ -15,19 +15,6 @@
             </div>
           </div>
 
-          <div class="form-group mt-2">
-            <label>A MESSAGE COMES IN</label>
-            <input class="form-control main-url-control" name="sms_main_url" v-model="form.sms_main_url" readonly />
-          </div>
-          <div class="form-group mt-2">
-            <label>MESSAGE HANDLER FAILS</label>
-            <input class="form-control" name="sms_url" v-model="form.sms_url" placeholder="Enter Twiml Fallback Url" :class="{ 'is-invalid': submitted3 && v$.form.sms_url.$error }" />
-            <div v-if="submitted3 && v$.form.sms_url.$error" class="invalid-feedback">
-                <span v-if="v$.form.sms_url.required.$invalid">Url Is Required</span>
-                <span v-if="v$.form.sms_url.url.$invalid">Please enter valid Url</span>
-                <!-- <span v-if="v$.form.email.email.$invalid">Please enter valid email</span> -->
-            </div>
-          </div>
           <div class="form-group">
             <button class="btn btn-success mt-2" type="submit">Update</button>
           </div>
@@ -48,8 +35,6 @@ export default {
       form: {
         voice_url: '',
         voice_main_url: '',
-        sms_url: '',
-        sms_main_url: ''
       },
       submitted3: false,
       setting: null
@@ -58,7 +43,6 @@ export default {
   validations: {
     form: {
       voice_url: { required, url },
-      sms_url: { required, url }
     }
   },
   mounted: function () {
@@ -79,12 +63,8 @@ export default {
           .then((response) => {
             console.log(response.data)
             this.form.voice_main_url = response.data.voiceUrl
-            this.form.sms_main_url = response.data.smsUrl
             if (response.data.voiceFallbackUrl) {
               this.form.voice_url = response.data.voiceFallbackUrl
-            }
-            if (response.data.smsFallbackUrl) {
-              this.form.sms_url = response.data.smsFallbackUrl
             }
           })
           .catch((e) => {

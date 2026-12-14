@@ -18,7 +18,7 @@ exports.create = async (req, res) => {
         let validation = new Validator(req.body, rules);
         if(validation.passes()){
             var checkSetting = await Setting.findOne({_id: {$eq: req.body.setting_id}, user: {$eq: req.user.id}})
-            if(checkSetting){
+            if(checkSetting && checkSetting.type !== 'didforsale'){
                 if(checkSetting.type === 'twilio'){
                     checkSetting.app_key = req.body.app_key
                     checkSetting.app_secret = req.body.app_secret
@@ -47,7 +47,7 @@ exports.create = async (req, res) => {
 exports.delete = async (req, res) => {
     try{
         var checkSetting = await Setting.findOne({_id: {$eq: req.body.setting_id}, user: {$eq: req.user.id}})
-        if(checkSetting){
+        if(checkSetting && checkSetting.type !== 'didforsale'){
             checkSetting.app_key = null
             checkSetting.app_secret = null
             checkSetting.twiml_app = null
@@ -67,7 +67,7 @@ exports.delete = async (req, res) => {
 exports.get  = async (req, res) => {
     try{
         var checkSetting = await Setting.findOne({_id: {$eq: req.body.setting_id}, user: {$eq: req.user.id}})
-        if(checkSetting){
+        if(checkSetting && checkSetting.type !== 'didforsale'){
             res.send({status:true, message:'get Call setting!', data:checkSetting});
         }else{
             res.status(404).json({status:'false',message:'Setting not found!'});
@@ -96,6 +96,7 @@ exports.getSipCredentials = async (req, res) => {
         if(!setting){
             return res.status(404).json({status:'false', message:'Setting not found!'});
         }
+        if (setting.type === 'didforsale') return res.status(400).json({status: false, message: 'SMS-only profile.'});
         if(!setting.sip_username || !setting.sip_registrar){
             return res.status(400).json({status:'false', message:'Calling is not set up for this profile yet — open Profile Settings and save again to finish provisioning.'});
         }

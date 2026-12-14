@@ -1,3 +1,12 @@
+Phase 2 update | 13 December 2026
+---------------------------------
+The owner approved staged work and confirmed there are no Twilio accounts.
+On feature/didforsale-sms the app now offers outbound DIDForSale SMS instead
+of Twilio SMS. The transition recommendation below is historical. Voice
+dependencies remain. See LOCAL-V2.md for current setup and PROJECT_STATUS.md
+for tests. Do not configure forwarding yet. Both callback routes return 404.
+Receipts are explicitly off. The inventory path below now includes /products.
+
 DIDForSale SMS replacement | Phase 1 review | 13 December 2026
 VoIP/VoIP-v2-app-cleanup • repair/app-cleanup • baseline a404290
 
@@ -70,7 +79,7 @@ Request JSON responses. Never pass these credentials to a callback or media host
    Later require approved HTTPS hosts, network destination checks, no redirects,
    bounded downloads and content validation before enabling inbound media.
 
-5. POST /inventory exposes did, sms_enable and sms_forward plus unrelated
+5. POST /products/inventory exposes did, sms_enable and sms_forward plus unrelated
    configuration. Use bounded pagination, stop on repeated next_page and
    return only eligible numbers. Recheck ownership on save. Do not auto-activate
    numbers or change forwarding, voice or SIP. A forwarding API also exists.

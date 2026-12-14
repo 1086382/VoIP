@@ -4,7 +4,7 @@ module.exports = app => {
     var router = require("express").Router();
     const auth = require('../middleware/auth.middleware');
     router.post("/create",auth, setting.create);
-    router.post("/get-number", setting.getNumber);
+    router.post("/get-number", auth, setting.getNumber);
     router.post("/get-setting",auth, setting.getSetting);
     router.post("/telnyx-signing-key", auth, setting.saveTelnyxSigningKey);
     router.post("/receive-sms/:type", setting.receiveSms); 

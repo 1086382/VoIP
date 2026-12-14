@@ -285,7 +285,7 @@ export default {
       if (!this.$cookie.get("access_token")) return Promise.resolve(false)
       return new Promise(resolve => {
         var profileLocal = JSON.parse(localStorage.getItem('activeProfile'))
-        if (profileLocal) {
+        if (profileLocal && profileLocal.type !== 'didforsale') {
           // if (profileLocal.type === 'twilio') {
           var messageData = {setting_id: profileLocal._id}
           var request = {
@@ -324,7 +324,7 @@ export default {
     },
     getSetting () {
       var profileLocal = JSON.parse(localStorage.getItem('activeProfile'))
-      if (profileLocal) {
+      if (profileLocal && profileLocal.type !== 'didforsale') {
         var request = {
           url: 'setting/get-setting',
           data: {setting: profileLocal._id}
@@ -472,7 +472,7 @@ export default {
   },
   beforeUnmount: function () {
     var profileLocal = JSON.parse(localStorage.getItem('activeProfile'))
-    if (profileLocal) {
+    if (profileLocal && profileLocal.type !== 'didforsale') {
       if (profileLocal.type === 'telnyx') {
         this.distroyDeviceTelnyx()
       }

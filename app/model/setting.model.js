@@ -12,6 +12,8 @@ const encryptedField = () => ({
 });
 
 const userSchema = mongoose.Schema({
+    didforsale_key: { ...encryptedField(), select: false },
+    didforsale_token: { ...encryptedField(), select: false },
     api_key: encryptedField(),
     number: String,
     setting: String,
@@ -25,7 +27,7 @@ const userSchema = mongoose.Schema({
     profile: String,
     type: {
         type: String,
-        enum : ['telnyx','twilio'],
+        enum : ['telnyx','twilio','didforsale'],
         default: 'telnyx'
     },
     user: { 
@@ -91,11 +93,18 @@ userSchema.virtual('messageCount', {
     count: true
  });
  
- // Set Object and Json property to true. Default is set to false.
- // getters:true is required for res.send(settingDoc) — otherwise the API
- // response would leak ciphertext instead of the decrypted credential.
- userSchema.set('toObject', { virtuals: true, getters: true });
- userSchema.set('toJSON', { virtuals: true, getters: true });
+userSchema.index({ number: 1 }, {
+    name: 'unique_didforsale_number', unique: true,
+    partialFilterExpression: { type: 'didforsale', number: { $type: 'string' } }
+});
+function redactProviderSecrets(doc, result) {
+    delete result.didforsale_key;
+    delete result.didforsale_token;
+    return result;
+}
+for (const format of ['toObject', 'toJSON']) {
+    userSchema.set(format, { virtuals: true, getters: true, transform: redactProviderSecrets });
+}
 
 const Setting = mongoose.model('Setting', userSchema);
 
