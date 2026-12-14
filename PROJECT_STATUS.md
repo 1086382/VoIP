@@ -1,7 +1,60 @@
-# VoIP V2 handoff
+# VoIP V2 project handoff
 
-Updated December 13, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
+## Current state — December 13, 2026
 
+**Project complete at the owner's request. Resume from [1086382/VoIP main](https://github.com/1086382/VoIP/tree/main).** No pending application changes. The owner is investigating inbound DIDForSale picture delivery independently. Leave working SMS and portal settings alone unless a new task is authorized.
+
+The application merge is `ca7d93cb7d1eac7f9529cf765dc40197eb71b88b`. First parent `7dfae456072b29dc9bbb645de7e8a508af89b848` was GitHub main before the merge. Second parent `534c5a7831a2cd04eab811cdf523abf8e98958d5` is the tested feature tip. The merged tree exactly matches that feature tip. A documentation commit follows the merge. Find the current checkout SHA with `git rev-parse HEAD`. No Render deployment was requested with this merge. The live branch, SHA and environment have not been independently verified. The old Git main revision is not a verified production rollback target.
+
+### Resume from a fresh clone
+
+Use a full clone for historical comparisons. The old VM used the remote name `fork` and several linked worktrees. Neither is needed. From an empty parent directory with GitHub access, run the following.
+
+```sh
+git clone --branch main https://github.com/1086382/VoIP.git
+cd VoIP
+git status --short --branch
+git rev-parse HEAD
+git log --first-parent -8 --oneline
+git merge-base --is-ancestor 534c5a7 HEAD
+```
+
+The last command exits zero on the completed main history. Read [AGENTS.md](AGENTS.md) and [LOCAL-V2.md](LOCAL-V2.md) before making changes. For a new repair, branch from verified main. Use `git log --oneline 7dfae45..ca7d93c` for the final feature series and `git diff 7dfae45 ca7d93c -- app frontend/src shared scripts test` for source changes. Historical worktree paths, external logs, reports and task briefs below refer to the old VM. Do not follow prior instructions to resume on a feature branch.
+
+**Before retiring the VM**, verify independent access to GitHub, Render, MongoDB and the carrier portals. A clone restores code, documentation, tests, lockfiles and built assets. It cannot recover private keys, the existing CREDENTIALS_ENCRYPTION_KEY, cookie keys, DB connection, database backups, uploaded media, local MCP configuration or untracked files. Preserve needed materials separately in secure storage. Losing the original encryption key can make saved provider credentials unreadable. Never generate a replacement for an existing installation during recovery. The local smoke instructions generate keys only for synthetic databases.
+
+### Results and remaining limitation
+
+- **Owner-reported live behavior** includes DIDForSale authentication, number retrieval, profile save, sending and receiving texts and all other SMS functionality working. Incoming pictures appear in DIDForSale's portal. The owner reported HTTP/2 422 on forwarding to the application. No account inspection or live carrier test was performed during handoff.
+- **Verified locally on the merge** with Node 22.23.4 and fresh MongoDB 8.0.40 on loopback. Both npm ci installs passed. Vite rebuilt the tracked assets identically, retaining the chunk-size advisory. All 7 backend and 10 frontend tests passed. Both smoke scripts passed, including mocked DIDForSale SMS, image MMS, receipts, duplicate handling, contacts and mocked Telnyx send, plus signed Telnyx receive and delivery, account isolation, Socket.IO, registration, login and TOTP. Prior Chromium results used mock carrier responses. No browser or live deployment checks were rerun for the merge.
+- **HTTP 422 investigation** applies to the code at 534c5a7. In `app/helper/didforsale-events.js`, processEvent consults the authenticated V4 SMS Detail API. It returns 422 for a non-array media list, more than five entries, a non-string entry, or no usable text and no verified attachment URLs. It deliberately ignores attachment URLs supplied only by the unsigned callback. Synthetic image-only input with missing detail media reproduced 422. A caption alone can save as text with HTTP 200. A disallowed download host produced 503. The real provider payload and exact cause remain unknown. No application change followed this report.
+- **If reopened**, ask DIDForSale whether inbound SMS Detail includes media_urls, its type and availability timing, and how to authenticate media retrieval. Check the deployed SHA and sanitized response code first. Never request private payloads or image links. [Current provider setup](LOCAL-V2.md#didforsale-sms-delivery-reports-and-image-mms) describes one forwarding URL, per-send receipts and media restrictions. [DIDForSale_Plan.txt](DIDForSale_Plan.txt) contains earlier proposals. The later implementation and this handoff supersede them.
+- Other retained limitations include ephemeral image storage, same-second ordering across processes, browser-dependent notification behavior, legacy hardware-key recovery and unverified calling. The separate SIP feature series was deliberately excluded. Twilio SMS was retired. Legacy voice dependencies remain.
+
+### Repair history and where to look
+
+| Revision | Work carried into main |
+| --- | --- |
+| `1580ace`, `51e88be`, `9aa1f77` | Vue 3/Vite and security updates, hidden message previews, restored Telnyx inbound SMS with owner-scoped signing-key repair and mandatory signature checks. |
+| `7f64eaa`, `62fa597` | December 9 SMS notifications promotion. Account-specific browser alerts, privacy controls, cross-tab suppression, Distant Temple sound, volume and test controls. |
+| `f136e1f`, `7dfae45` | December 12 clean profile repairs. Awaited owner-scoped saves, keyboard and mouse number selection, lookup errors and stale response guards without the separate SIP branch. |
+| `380c493` | Settings reorganization, General preferences, MFA under Account Settings, removal of two outgoing call buttons, explicit call-routing override. |
+| `4cc9bda` | CSV import and contact deletion safeguards, owner isolation, current contact names in both directions, number fallback and preserved history. |
+| `9ef8960`, `48c3949`, `8261fc9` | Improved light and dark contrast, dialog and chat readability, approved Steel Blue palette and tests. |
+| `a404290` | Removed email forwarding, SMTP/PGP UI and dependencies. Login email and signing checks retained. Existing forwarding data left in place. |
+| `d944223`, `6e9ccf8`, `534c5a7` | DIDForSale research, replacement of Twilio SMS, encrypted write-only profile credentials, outbound SMS, verified inbound events, status display and image MMS support with the live limitation above. |
+
+### Application map
+
+- Express starts in `app.js`, serves `frontend/dist` and accepts account-scoped Socket.IO sessions. Edit `frontend/src`, then rebuild. Profile Settings is in `components/inbox/NumberList.vue` under that source directory. Dashboard.vue handles compose, conversations, attachments and event refresh.
+- `app/routes/setting.route.js` registers DIDForSale-specific callbacks before generic Telnyx routes. See `app/controller/setting.controller.js`, `app/controller/didforsale.controller.js` and the webhook and provider helpers under `app/helper`. Keep the Telnyx raw body intact. The public signing key and outbound API key have distinct roles.
+- MongoDB settings store the provider and encrypted credentials. Messages link by user and setting. The peer is `number`, and `telnyx_number` is the local number for either provider. Preserve those names for compatibility. See `app/model`, `shared/contact-number.mjs` and `frontend/src/contacts.mjs`. No data restore or migration was part of this merge.
+
+---
+
+## Historical session notes
+
+The following entries record the state at the time of each session. Earlier statements about local-only branches, disabled callbacks, older interfaces and pending pushes are historical.
 
 ## December 13, 2026 — DIDForSale inbound, delivery and image MMS
 
@@ -211,7 +264,7 @@ The sections below preserve the original workspace handoff and prior restoration
 - In a detached worktree, the actual historical webhook handlers were tested with synthetic signed SMS and Mongo-backed adapters. `d886ce7` and the rewrite's direct parent `89dfb95` returned 200 and stored one row each. `495732b`, both merge parents `42c9ce4` and `f31133a`, and `e4a3885` returned 401 and stored zero rows.
 - Repair worktree `VoIP/VoIP-v2-inbound-repair`, branch `repair/telnyx-inbound`, commit `9aa1f7718277ddd606a2e1b9175ab8cd9a9fac54` based on `51e88be`. The authenticated, owner-scoped key save updates only the VoIP profile. The regular Telnyx setup now supplies the signing key and the server preserves an existing key on edits that omit it. Signature checks remain required.
 - Local Node 22 build, two frontend unit tests, and MongoDB integration smoke passed. The smoke covered legacy-profile recovery, rejected unauthorized key saves and unsigned or altered callbacks, verified signed inbound persistence and Socket.IO plus authenticated inbox and conversation reads. Chromium verified saving the key in Profile Settings and reading the message in the conversation. A separate outbound test exercised the application send endpoint with a mocked Telnyx SDK and checked persistence and signed delivery status.
-- The current Render SHA, live VoIP profile key presence, recent webhook responses, and production persistence are unverified. GitHub fork `1086382/VoIP` has the repair at `repair/telnyx-inbound`. The remote `voip-v2` branch still points to `51e88be`. Deployment of the repair SHA was authorized on December 1. The owner reported on December 2 that the repair branch works and Render is deploying from it. The live Render SHA has not been independently verified. After an approved deployment, affected profiles require their Telnyx signing public key saved in VoIP. Live testing requires separate authorization. See the [regression report](../../20261201-failure_analysis-results.txt) for rollout and rollback instructions.
+- The current Render SHA, live VoIP profile key presence, recent webhook responses, and production persistence are unverified. GitHub fork `1086382/VoIP` has the repair at `repair/telnyx-inbound`. The remote `voip-v2` branch still points to `51e88be`. Deployment of the repair SHA was authorized on December 1. The owner reported on December 2 that the repair branch works and Render is deploying from it. The live Render SHA has not been independently verified. After an approved deployment, affected profiles require their Telnyx signing public key saved in VoIP. Live testing requires separate authorization. See the regression report (old VM only) for rollout and rollback instructions.
 
 ## GitHub main merge attempt
 
@@ -229,5 +282,5 @@ The sections below preserve the original workspace handoff and prior restoration
 ## References
 
 - [Local build, smoke test and deployment notes](LOCAL-V2.md)
-- [Render recovery notes](../Render/RECOVERY.md) and [audit snapshots](../Render/audits/)
-- [Telnyx adapter setup and scope format](../../3a.Telnyx_analysis_results.txt) and [backup-only findings](../VoIP-v2/3a.Telnyx_analysis_results.txt)
+- Render recovery notes (old VM only) and audit snapshots (old VM only)
+- Telnyx adapter setup and scope format (old VM only) and backup-only findings (old VM only)

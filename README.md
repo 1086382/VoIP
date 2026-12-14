@@ -1,3 +1,15 @@
+# VoIP V2 · 1086382/VoIP
+
+This fork uses Node 22, Express, MongoDB and Vue 3. Start from `main` for the completed December 2026 release. Telnyx and DIDForSale are the messaging providers. The owner confirmed SMS works. Inbound DIDForSale images remain under provider investigation after an HTTP 422 response.
+
+- [Project status, verified results, repair history and fresh-clone checklist](PROJECT_STATUS.md)
+- [Build, isolated tests, hosting and messaging setup](LOCAL-V2.md)
+- [Instructions for future Codex sessions](AGENTS.md)
+- [Change history](CHANGELOG.md)
+
+## Original upstream references
+
+The following links and screenshots predate the fork's interface and provider changes. Use the local guides above for this version.
 
 - For instructions, visit [https://inteltechniques.com/voip.suite.html](https://inteltechniques.com/voip.suite.html)
 - Or the [Wiki](https://github.com/0perationPrivacy/voip/wiki) section.

@@ -3,6 +3,13 @@
 > Note: Every update deletes the MMS media files and folder which is stored locally in your ephemeral cloud hosted service and not stored in the database.
 
 ---
+## December 13, 2026 — VoIP V2 fork
+
+- Merged `feature/didforsale-sms` into `main` at `ca7d93c`. See the [project handoff](PROJECT_STATUS.md) for commit references, tests and limitations.
+- Repaired profile saving, number selection and carrier lookup feedback. Preserved Telnyx signing verification and added a local signing-key repair path.
+- Added browser SMS notifications, configurable sound, contact CSV import and current address-book names. Improved settings navigation, MFA access, profile routing choices and light and dark theme contrast.
+- Retired email forwarding and Twilio SMS. Added DIDForSale SMS, delivery reports and image MMS. The owner reports incoming pictures reach the carrier portal but forwarding returns HTTP 422. Live inbound MMS remains unresolved.
+
 ## v0.94 (Jul 24, 2023)
 ### Feature
 - added autocomplete/search in dropdown under `Profile Settings` > `Get Number` to search through a long list of numbers
