@@ -6,10 +6,8 @@ const moment = require('moment')
 const fs = require('fs')
 
 var User = require('../model/user.model');
-const nodemailer = require('nodemailer');
 var Hardwarekey = require('../model/hardwarekey.model');
 var Contact = require('../model/contact.model');
-var Email = require('../model/email.model');
 var Message = require('../model/message.model'); 
 var Setting = require('../model/setting.model'); 
 const telnyxHelper = require('../helper/telnyx.helper');
@@ -392,7 +390,7 @@ exports.checkPassword = async (req, res) => {
             if(checkUser){
                 var checkpassword = bcrypt.compareSync(req.body.password, checkUser.password);
                 if(checkpassword){
-                    var response = await deleteAllAccountData(req.user.id)
+                    var response = await deleteAllAccountData(checkUser._id)
                     res.send(response)
                 }else{
                     res.status(400).json({status:'false',message:'Please enter a valid password!'});
@@ -414,7 +412,8 @@ const deleteAllAccountData = (userid) => {
         try{
             var response = {status:'true', message:'Password checked!', data:[]}; 
             await Contact.deleteMany({user: userid});
-            await Email.deleteMany({user: userid});
+            // Preserve removal of legacy SMTP credentials on explicit account closure.
+            await User.db.collection("emails").deleteMany({ user: userid });
             await Message.deleteMany({user: userid});
             var settings =await Setting.find({user:{ $eq: userid}});
             for(var i = 0; i < settings.length; i++) {

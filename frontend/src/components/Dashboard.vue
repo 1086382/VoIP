@@ -3,7 +3,6 @@
     <check-dir />
     <call-view
       :contacts="contacts"
-      ref="callView"
       v-if="activeCallTab"
     ></call-view>
     <div id="loader" v-if="isLoading">
@@ -29,7 +28,7 @@
           <b-icon @click="hide" icon="x" scale="1"></b-icon>
         </b-button>
         <number-list
-          ref="numberList"
+          ref="numberList" :names="names"
           @onaddContact="onaddContact"
           @activeChat="activeProfileView"
           @clicked="onClickChild"
@@ -38,7 +37,7 @@
     </b-offcanvas>
     <section class="col-auto col-md-4 d-none d-sm-block">
       <number-list
-        ref="numberList"
+        ref="numberList" :names="names"
         @onaddContact="onaddContact"
         @activeChat="activeProfileView"
         @clicked="onClickChild"
@@ -62,15 +61,7 @@
         ></b-icon>
         <div class="chat-name">
           <h1 class="font-name" v-if="activeChat">
-            <div
-              class="d-flex align-items-start align-self-center"
-              v-if="activeChat.contact"
-            >
-              <div class="mt-2 ml-4">
-                {{ activeChat.contact.first_name }}
-                {{ activeChat.contact.last_name }}
-              </div>
-            </div>
+            <div v-if="hasContact">{{ chatName }}</div>
             <div class="d-flex align-items-start align-self-center">
               <div class="mt-2 ml-4">{{ activeChat._id }}</div>
               &nbsp;&nbsp;&nbsp;
@@ -78,7 +69,7 @@
                 style="cursor: copy"
                 title="Add Contact"
                 @click="addContact(activeChat._id)"
-                v-if="!activeChat.contact"
+                v-if="!hasContact"
               >
                 <b-icon
                   font-scale="1.5"
@@ -90,10 +81,6 @@
           </h1>
         </div>
         <div class="d-flex m-auto" v-if="activeChat">
-          <span style="cursor: pointer" @click="makeCall()" title="Delete">
-            <b-icon font-scale="2" icon="telephone" aria-hidden="true"></b-icon>
-          </span>
-          &nbsp;&nbsp;&nbsp;
           <span style="cursor: pointer" @click="deletechat()" title="Delete">
             <b-icon font-scale="2" icon="trash" aria-hidden="true"></b-icon>
           </span>
@@ -211,7 +198,9 @@
                 </div>
                 <div class="time">
                   {{ $moment(message.created_at).format("LLL") }}
-                  <!-- January 1, 2000 10:00 AM -->
+                  <span v-if="activeProfile?.type === 'didforsale' && message.type === 'send' && message.status">
+                    · {{ message.status === 'sent' ? 'Submitted' : message.status }}
+                  </span>
                 </div>
               </div>
             </div>
@@ -350,6 +339,7 @@
   </div>
 </template>
 <script>
+import { contactIndex, displayName } from '@/contacts.mjs'
 import useVuelidate from '@vuelidate/core'
 import { required } from "@vuelidate/validators";
 import NumberList from "./inbox/NumberList.vue";
@@ -389,6 +379,7 @@ export default {
       filesToDo: 0,
       uploadProgress: [],
       uploadedImages: [],
+      pendingImages: 0,
       activeChatData: false,
       activeProfile: null,
       activeChat: "",
@@ -427,14 +418,20 @@ export default {
     this.socket?.disconnect();
     this.smsNotifications?.close();
   },
+  computed: {
+    names () {
+      return contactIndex(this.contacts, this.userdata?._id)
+    },
+    chatName () {
+      return displayName(this.names, this.activeChat?._id)
+    },
+    hasContact () {
+      return this.chatName !== this.activeChat?._id
+    }
+  },
   mounted: function () {
     listenToAppEvent("toggleLoader", () => {
       this.toggleLoader();
-    });
-    listenToAppEvent("contactAdded", (number) => {
-      if (this.activeChat?._id === number) {
-        this.showChat(this.activeChat);
-      }
     });
     listenToAppEvent("changeProfile2", () => {
       this.activeChat = null;
@@ -524,11 +521,6 @@ export default {
         this.isLoading = true;
       }
     },
-    makeCall() {
-      if (this.activeChat) {
-        this.$refs.callView.makeCall(this.activeChat._id);
-      }
-    },
     messageRefresh() {
       this.messages = [];
     },
@@ -542,8 +534,8 @@ export default {
       // console.log(e.target.value)
     },
     onaddContact(data) {
-      this.contacts = data;
-      this.formatecontact(data);
+      this.contacts = data.filter(contact => contact.user === this.userdata?._id)
+      this.formatecontact(this.contacts)
     },
     formatecontact(contacts) {
       var arrContact = [];
@@ -595,6 +587,10 @@ export default {
       this.handleFiles(files);
     },
     handleFiles(files, modelFile = false) {
+      if (this.activeProfile?.type === "didforsale" &&
+          this.uploadedImages.length + this.pendingImages + files.length > 5) {
+        return this.$swal.fire("Choose up to five images", "", "warning");
+      }
       if (modelFile) {
         this.modelMms = true;
         var filesData = [];
@@ -632,6 +628,8 @@ export default {
       }
     },
     uploadFile(file, i) {
+      const owner = this.activeProfile?._id;
+      this.pendingImages++;
       const fileUploadURL = combineURLs(this.baseurl, '/api/media/upload-files');
       var xhr = new XMLHttpRequest();
       var formData = new FormData();
@@ -643,10 +641,14 @@ export default {
       });
 
       xhr.addEventListener("readystatechange", function (e) {
-        if (xhr.readyState === 4 && xhr.status === 200) {
+        if (xhr.readyState !== 4) return;
+        $this.pendingImages--;
+        if ($this.activeProfile?._id !== owner) return;
+        if (xhr.status === 200) {
           var response = JSON.parse(xhr.responseText);
           $this.uploadedImages.push(`${response.data.media}`);
-        } else if (xhr.readyState === 4 && xhr.status !== 200) {
+        } else {
+          $this.$swal.fire("Upload failed", "Choose a JPEG, PNG or GIF up to 10 MiB.", "warning");
         }
       });
 
@@ -667,6 +669,10 @@ export default {
     activeProfileView(profile) {
       if (profile?.refresh) {
         this.messages = [];
+      }
+      if (this.activeProfile?._id !== profile?._id) {
+        this.uploadedImages = [];
+        this.modelFileValu = "";
       }
       this.activeProfile = profile;
     },
@@ -712,6 +718,8 @@ export default {
         });
     },
     sendSms() {
+      if (this.pendingImages) return this.$swal.fire("Wait for image uploads to finish", "", "info");
+      if (this.isLoading) return;
       this.isLoading = true;
       if (this.messageBody.trim() === "" && this.uploadedImages.length === 0) {
         this.$swal({
@@ -745,7 +753,11 @@ export default {
       this.$store
         .dispatch(post, request)
         .then((response) => {
-          if (response) {
+          if (response?.failures?.length) {
+            const summary = response.failures.map(item => item.number + " — " + item.reason).join(", ");
+            this.$swal.fire("Some submissions were unsuccessful", summary + ". " + response.message, "warning");
+          }
+          if (response && (response.status || response.data?.length)) {
             this.messageBody = "";
             this.sms.numbers = "";
             this.sms.message = "";
@@ -822,11 +834,14 @@ export default {
       this.sms.numbers = "";
     },
     handleSubmit2(e) {
+      if (this.pendingImages) return this.$swal.fire("Wait for image uploads to finish", "", "info");
+      if (this.isLoading) return;
       this.addRecipients();
       this.submitted2 = true;
       this.v$.$touch();
       this.isLoading = true;
       if (this.tags.length <= 0) {
+        this.isLoading = false;
         this.$swal({
           icon: "error",
           title: "Oops...",
@@ -903,18 +918,19 @@ export default {
 }
 
 #drop-area {
-  border: 2px dashed #ccc;
+  border: 2px dashed var(--control-border);
   border-radius: 20px;
   height: 75vh;
   font-family: sans-serif;
   padding: 20px;
   position: absolute;
   top: 100px;
-  background: black;
+  background: var(--surface);
+  color: var(--text-primary-color);
   display: none;
 }
 #drop-area.highlight {
-  border-color: purple;
+  border-color: var(--link-text);
 }
 p {
   margin-top: 0;
@@ -929,13 +945,13 @@ p {
 .button {
   display: inline-block;
   padding: 10px;
-  background: #ccc;
+  background: var(--background-color-secondary);
   cursor: pointer;
   border-radius: 5px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--control-border);
 }
 .button:hover {
-  background: #ddd;
+  background: var(--contact-hover);
 }
 #fileElem {
   display: none;

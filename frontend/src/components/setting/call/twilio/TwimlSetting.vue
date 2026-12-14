@@ -111,9 +111,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-  .main-url-control[readonly]{
-    background: white !important;
-  }
-</style>

@@ -4,27 +4,32 @@ const assert = require('node:assert/strict');
 // Load the controller in this test process without opening a DB or carrier connection.
 require.cache[require.resolve('../config/db.config')] = { loaded: true, exports: require('mongoose') };
 let status, params;
-for (const type of ['telnyx', 'twilio']) {
-  require.cache[require.resolve(type)] = {
-    loaded: true,
-    exports: function (...args) {
-      params = args;
-      const list = async () => {
-        if (status) throw Object.assign(Error('private provider detail'), { status });
-        return type === 'telnyx' ? { data: [] } : [];
-      };
-      return { phoneNumbers: { list }, incomingPhoneNumbers: { list } };
-    },
-  };
-}
+require.cache[require.resolve('telnyx')] = {
+  loaded: true,
+  exports: function (...args) {
+    params = args;
+    const list = async () => {
+      if (status) throw Object.assign(Error('private provider detail'), { status });
+      return { data: [] };
+    };
+    return { phoneNumbers: { list } };
+  },
+};
 const { getNumber } = require('../app/controller/setting.controller');
 
-for (const type of ['telnyx', 'twilio']) {
+global.fetch = async (url, options) => {
+  assert.equal(url, 'https://api.didforsale.com/didforsaleapi/index.php/api/V4/products/inventory');
+  assert.equal(options.redirect, 'error');
+  params = Buffer.from(options.headers.Authorization.slice(6), 'base64').toString().split(':');
+  return { ok: !status, status, json: async () => ({ status: true, did: [] }) };
+};
+
+for (const type of ['telnyx', 'didforsale']) {
   test(type + ' lookup trims inputs and returns safe feedback', async () => {
-    for (const [code, pattern] of [[0, /retrieved/], [401, /rejected/], [429, /rate-limited/], [500, /Try again/], [400, /Enter/]]) {
+    for (const [code, pattern] of [[0, /retrieved/], [401, /rejected/], [429, /rate-limited/], [500, /try again/i], [400, /Enter/]]) {
       status = code;
       params = undefined;
-      const body = code === 400 ? { type } : { type, api_key: ' a ', twilio_sid: ' b ', twilio_token: ' c ' };
+      const body = code === 400 ? { type } : { type, api_key: ' a ', didforsale_key: ' b ', didforsale_token: ' c ' };
       const res = {
         code: 200,
         status(n) { this.code = n; return this; },

@@ -97,7 +97,6 @@ const unlinkNumber = (sid, token, numbersid) => {
             const client = twilio(sid, token);
             client.incomingPhoneNumbers(numbersid)
             .update({
-                smsUrl: '',
                 voiceUrl: '', 
                 statusCallback: ''
             })
@@ -134,8 +133,6 @@ const numberFallbackUpdate = (data) => {
             .update({
                 voiceFallbackUrl: data.voice_url,
                 voiceFallbackMethod: 'POST',
-                smsFallbackUrl: data.sms_url,
-                smsFallbackMethod: 'POST'
             })
             resolve(true)
         }catch (e){

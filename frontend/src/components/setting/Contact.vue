@@ -13,9 +13,7 @@
                     <b-button v-b-tooltip.hover title="Export Contact" @click="exportContact()" class="icon-btn-sm m-1" size="sm" variant="primary">
                         <b-icon icon="cloud-download" scale="1"></b-icon>
                     </b-button>
-                    <b-button v-b-tooltip.hover title="Delete All Contact" @click="deleteAll()" class="icon-btn-sm m-1" size="sm" variant="danger">
-                        <b-icon icon="trash-fill" scale="1"></b-icon>
-                    </b-button>
+                    <b-button class="m-1" size="sm" variant="primary" @click="openImport">Import</b-button>
                     <h4 class="m-1 sidebar-header-title">
                         Contacts
                     </h4>
@@ -24,7 +22,7 @@
                   <div class="wrap-search">
                     <div class="search">
                       <i class="fa fa-search fa" aria-hidden="true"></i>
-                      <input type="text" class="input-search" v-model="query" @keyup="searchContact()" placeholder="Search" />
+                      <input type="text" class="input-search" v-model="query" placeholder="Search" />
                     </div>
                   </div>
                   <ul class="list-group">
@@ -37,7 +35,7 @@
                       </div>
                       <div>
                         <b-icon icon="pencil-square" title="Update" style="cursor: pointer;" @click="updateContact(contact)"></b-icon>
-                        <b-icon icon="trash-fill" title="Delete" style="cursor: pointer;" @click="deletechat(contact._id)"></b-icon>
+                        <b-icon icon="trash-fill" title="Delete" style="cursor: pointer;" @click="deleteContact(contact)"></b-icon>
                       </div>
                     </li>
                   </ul>
@@ -45,11 +43,14 @@
             </template>
         </b-offcanvas>
 
-        <b-modal  ref="modal-contact" id="modal-contact" title="Contact" no-footer>
-           <div class="card mt-4">
-          <div class="card-body">
-            <b-tabs content-class="mt-3">
-              <b-tab title="Add Contact" aria-label="Add Contact" active>
+        <b-modal ref="importModal" title="Import contacts" no-footer>
+          <p>Choose a CSV with columns <code>first_name,last_name,number,note</code>. Existing numbers are skipped. The account limit is 500 contacts.</p>
+          <button class="btn btn-link px-0" @click="sample">Download sample CSV</button>
+          <input ref="file" type="file" class="form-control mb-3" accept=".csv,text/csv" aria-label="Contacts CSV" :disabled="busy" @change="selectFile">
+          <p role="status">{{ feedback }}</p>
+          <button class="btn btn-primary" :disabled="!file || busy" @click="importContacts">{{ busy ? 'Importing…' : 'Import' }}</button>
+        </b-modal>
+        <b-modal ref="modal-contact" id="modal-contact" :title="selected ? 'Edit contact' : 'Add contact'" no-footer>
                 <form @submit.prevent="handleSubmit">
                   <div class=" form-group m-auto mb-2">
                     <label>First Name</label>
@@ -71,89 +72,57 @@
                     <label>Note</label>
                     <input class="form-control" type="text" placeholder="Note" v-model="form.note" id="note" name="note"  />
                   </div>
-                  <div class="d-flex justify-content-start bd-highlight">
-                    <div class="bd-highlight"><button type="submit" class="btn btn-primary float-right">Save</button></div>
+                  <div class="d-flex justify-content-between">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <button v-if="selected" type="button" class="btn btn-danger" @click="deleteContact(selected)">Delete</button>
                   </div>
                 </form>
-              </b-tab>
-              <b-tab title="Add Multiple">
-                <div class="d-flex justify-content-end">
-                  <button class="btn btn-success mb-2 float-right" @click="download()">Sample File</button>
-                </div>
-                <div class="input-group mb-3">
-                  <div class="input-group-prepend">
-                    <span class="input-group-text paperClip chat-input" @click="choseFile2()" id="basic-addon1"><b-icon icon="paperclip" ></b-icon></span>
-                  </div>
-                  <input type="text" class="form-control csv_field_input chat-input" @click="choseFile2()" placeholder="Choose file" v-model="modelFileValu" aria-label="Username" readonly aria-describedby="basic-addon1">
-                </div>
-                <div class="form-group mb-2 mt-4 d-none">
-                  <input type="file" id="model_file_input2" class="form-control chat-input" name="csvFile" accept=".csv" @change="onSelect($event)">
-                </div>
-                <div class="d-flex justify-content-start bd-highlight">
-                  <div class="bd-highlight"><button type="button" @click="handleSubmit2()" class="btn btn-primary float-right">Save</button></div>
-                </div>
-              </b-tab>
-            </b-tabs>
-          </div>
-        </div>
         </b-modal>
     </div>
 </template>
 <script>
 import useVuelidate from '@vuelidate/core'
 import { post } from '../../core/module/common.module'
-import { required, helpers } from '@vuelidate/validators'
-import Papa from 'papaparse'
-import { EventBus, listenToAppEvent } from '@/event-bus'
-// eslint-disable-next-line no-useless-escape
-const phonenumber = helpers.regex(/^\+?[0-9\(\-\)\ ]{5,17}$/)
+import { required } from '@vuelidate/validators'
+import { listenToAppEvent } from '@/event-bus'
+import { exportCsv, parseCsv } from '@/contacts.mjs'
+import { contactNumber } from '../../../../shared/contact-number.mjs'
+
+function blankForm () {
+  return { first_name: '', last_name: '', number: '', note: '' }
+}
+
 export default {
-  setup() { return { v$: useVuelidate() } },
+  name: 'ContactManager',
+  setup () { return { v$: useVuelidate() } },
   props: ['contacts'],
   data () {
     return {
-      access_token: null,
-      headers: null,
-      baseurl: '',
-      modelFileValu: '',
       submitted: false,
-      userdata: null,
-      editId: false,
-      csvFile: null,
-      submitted2: false,
-      search_contacts: [],
-      form: {
-        first_name: '',
-        last_name: '',
-        number: '',
-        note: ''
-      },
+      selected: null,
+      form: blankForm(),
       query: '',
-      jsonData: [
-        {
-          'first_name': 'John',
-          'last_name': 'Doe',
-          'number': '12300XXXXX',
-          'note': 'notes go here'
-        }
-      ],
-      csvUploadArray2: []
-      // contacts: []
+      file: null,
+      busy: false,
+      feedback: ''
     }
   },
   validations: {
     form: {
       first_name: { required },
-      last_name: {},
-      number: { required, phonenumber },
-      note: {}
+      number: { required, phonenumber: value => Boolean(contactNumber(value)) }
     }
   },
-  mounted: function () {
-    listenToAppEvent('addContact', (number) => {
-      this.editId = false
-      this.emptyContact()
-      this.$refs['modal-contact'].show()
+  computed: {
+    search_contacts () {
+      const query = this.query.trim().toLowerCase()
+      return this.contacts.filter(item => [item.first_name, item.last_name, item.number]
+        .join(' ').toLowerCase().includes(query))
+    }
+  },
+  mounted () {
+    listenToAppEvent('addContact', number => {
+      this.openContactModel()
       this.form.number = number
     })
   },
@@ -161,297 +130,95 @@ export default {
     exportContact () {
       this.downloadFile(this.contacts, 'contacts')
     },
-    emptyContact () {
-      this.form.first_name = ''
-      this.form.last_name = ''
-      this.form.number = ''
-      this.form.note = ''
+    sample () {
+      this.downloadFile([{ first_name: 'Alex', last_name: 'Rivera', number: '+12025550123', note: 'Example, only' }], 'sample')
     },
-
-    async onSelect (event) {
-      this.csvFile = true
-      console.log(event)
-      this.modelFileValu = event.target.files[0].name
-      const fileToRead = event.target.files[0]
-      var fileData = await this.readFile(fileToRead)
-      this.csvUploadArray2 = fileData
-      console.log(this.csvUploadArray2)
+    downloadFile (rows, filename) {
+      const blob = new Blob(['\uFEFF', exportCsv(rows)], { type: 'text/csv;charset=utf-8' })
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(blob)
+      link.download = filename + '.csv'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
     },
-    readFile (file) {
-      return new Promise((resolve, reject) => {
-        const fileReader = new FileReader()
-        fileReader.readAsText(file, 'UTF-8')
-        fileReader.onload = (e) => {
-          const textFromFileLoaded = e.target.result
-          let options = {
-            complete: (results, file) => {
-              this.csvUploadArray = results.data
-            }
-          }
-          Papa.parse(textFromFileLoaded, options)
-          var array = []
-          var csvdata = this.csvUploadArray
-          for (var i = 0; i < csvdata.length; ++i) {
-            if (i !== 0) {
-              if (csvdata[i][0] !== '' && csvdata[i][0] !== undefined && isNaN(csvdata[i][0])) {
-                var arrayData = {
-                  'first_name': csvdata[i][0],
-                  'last_name': csvdata[i][1],
-                  'number': csvdata[i][2],
-                  'note': csvdata[i][3]
-                }
-                array.push(arrayData)
-              }
-            }
-          }
-          resolve(array)
+    openImport () {
+      if (this.busy) return
+      this.file = null
+      this.feedback = ''
+      if (this.$refs.file) this.$refs.file.value = ''
+      this.$refs.importModal.show()
+    },
+    selectFile (event) {
+      this.file = event.target.files[0]
+      this.feedback = ''
+    },
+    async importContacts () {
+      if (!this.file || this.busy) return
+      this.busy = true
+      try {
+        const contacts = parseCsv(await this.file.text())
+        const result = await this.$store.dispatch(post, { url: 'contact/multiple-add', data: { contacts } })
+        this.$emit('onaddContact')
+        if (!result) {
+          this.feedback = 'Import could not be confirmed. Check contacts before retrying.'
+          return
         }
-      })
-    },
-    choseFile2 () {
-      document.getElementById('model_file_input2').click()
-    },
-    downloadFile (data, filename = 'data') {
-      let csvData = this.ConvertToCSV(data, ['first_name', 'last_name', 'number', 'note'])
-      console.log(csvData)
-      let blob = new Blob(['\ufeff' + csvData], { type: 'text/csv;charset=utf-8;' })
-      let dwldLink = document.createElement('a')
-      let url = URL.createObjectURL(blob)
-      let isSafariBrowser = navigator.userAgent.indexOf('Safari') !== -1 && navigator.userAgent.indexOf('Chrome') === -1
-      if (isSafariBrowser) {
-        dwldLink.setAttribute('target', '_blank')
+        const { imported, invalid, duplicate, overLimit } = result.data
+        this.feedback = 'Imported ' + imported + '. Skipped ' + invalid + ' invalid, ' + duplicate + ' duplicate and ' + overLimit + ' over the limit.'
+        this.file = null
+        if (this.$refs.file) this.$refs.file.value = ''
+      } catch (error) {
+        this.feedback = error.message
+      } finally {
+        this.busy = false
       }
-      dwldLink.setAttribute('href', url)
-      dwldLink.setAttribute('download', filename + '.csv')
-      dwldLink.style.visibility = 'hidden'
-      document.body.appendChild(dwldLink)
-      dwldLink.click()
-      document.body.removeChild(dwldLink)
-    },
-    download () {
-      this.downloadFile(this.jsonData, 'sample_file')
-    },
-    ConvertToCSV (objArray, headerList) {
-      let array = typeof objArray !== 'object' ? JSON.parse(objArray) : objArray
-      let str = ''
-      let row = ''
-
-      for (let index in headerList) {
-        console.log(index)
-        console.log(headerList[index])
-        row += headerList[index] + ','
-      }
-      row = row.slice(0, -1)
-      str += row + '\r\n'
-      for (let i = 0; i < array.length; i++) {
-        let line = ''
-        for (let index in headerList) {
-          let head = headerList[index]
-
-          line += array[i][head] + ','
-        }
-        str += line + '\r\n'
-      }
-      return str
     },
     openContactModel () {
-      this.editId = false
-      this.emptyContact()
-      this.$refs['modal-contact'].show()
-    },
-    handleSubmit (e) {
-      this.submitted = true
-      // stop here if form is invalid
-      this.v$.$touch()
-      if (this.v$.$invalid) {
-        return
-      }
-      // eslint-disable-next-line no-undef
-      if (this.editId) {
-        var data = this.form
-        // eslint-disable-next-line no-undef
-        data.contact_id = this.editId
-        var request = {
-          data: data,
-          url: 'contact/update'
-        }
-      } else {
-        // eslint-disable-next-line no-redeclare
-        var request = {
-          data: this.form,
-          url: 'contact/create'
-        }
-      }
-      this.$store
-        .dispatch(post, request)
-        .then((data) => {
-          if (data) {
-            this.$refs['modal-contact'].hide()
-            // this.getContacts()
-            this.$emit('onaddContact', true)
-            EventBus.emit('contactAdded', this.form.number)
-            this.emptyContact()
-            this.submitted = false
-          }
-        })
-        .catch((e) => {
-          console.log(e)
-        })
-    },
-
-    handleSubmit2 () {
-      if (this.csvUploadArray2.length > 0) {
-        var data = {
-          contacts: this.csvUploadArray2
-        }
-        var request = {
-          data: data,
-          url: 'contact/multiple-add'
-        }
-        this.$store
-          .dispatch(post, request)
-          .then((data) => {
-            this.$refs['modal-contact'].hide()
-            this.$emit('onaddContact', true)
-            this.modelFileValu = ''
-          })
-          .catch((e) => {
-            console.log(e)
-          })
-      } else {
-        this.$swal({
-          icon: 'error',
-          title: 'Error',
-          text: 'Please upload valid file!'
-        })
-      }
-    },
-    deletechat (id) {
-      // eslint-disable-next-line no-undef
-      this.$swal.fire({
-        icon: 'info',
-        title: 'Do you want to delete this contact?',
-        showDenyButton: true,
-        showCancelButton: false,
-        confirmButtonText: `Yes, Delete`,
-        denyButtonText: `No`
-      }).then((result) => {
-        if (result.isConfirmed) {
-          var request = {
-            data: {contact_id: id},
-            url: 'contact/delete'
-          }
-          this.$store
-            .dispatch(post, request)
-            .then((data) => {
-              this.$swal({
-                icon: 'success',
-                title: 'Success',
-                text: 'Contact Deleted successfully!'
-              })
-              this.$emit('onaddContact', true)
-              EventBus.emit('contactAdded', 'delete')
-              // this.getContacts()
-              // this.$refs['modal-contact'].hide()
-            })
-            .catch((e) => {
-              console.log(e)
-            })
-          // contact/delete
-          // var messageData = {user: this.userdata._id, number: this.activeChat}
-          // eslint-disable-next-line no-undef
-        } else if (result.isDenied) {
-          // eslint-disable-next-line no-undef
-          this.$swal.fire('contact not deleted', '', 'info')
-        }
-      })
+      this.updateContact(null)
     },
     updateContact (contact) {
-      this.editId = contact._id
-      this.form = {
-        first_name: contact.first_name,
-        last_name: contact.last_name,
-        number: contact.number,
-        note: contact.note
+      this.selected = contact
+      this.form = blankForm()
+      if (contact) {
+        for (const key of Object.keys(this.form)) this.form[key] = contact[key] || ''
       }
+      this.submitted = false
+      this.v$.$reset()
       this.$refs['modal-contact'].show()
     },
-    deleteAll () {
-      this.$swal.fire({
-        icon: 'info',
-        title: 'Are you sure you want to delete ALL contacts?',
-        showDenyButton: true,
-        showCancelButton: false,
-        confirmButtonText: `Yes, Delete all`,
-        denyButtonText: `No`
-      }).then((result) => {
-        if (result.isConfirmed) {
-          var request = {
-            data: {},
-            url: 'contact/deleteall'
-          }
-          this.$store
-            .dispatch(post, request)
-            .then((data) => {
-              this.$swal({
-                icon: 'success',
-                title: 'Success',
-                text: 'All contacts deleted successfully'
-              })
-              this.$emit('onaddContact', true)
-              // this.getContacts()
-              // this.$refs['modal-contact'].hide()
-            })
-            .catch((e) => {
-              console.log(e)
-            })
-          // contact/delete
-          // var messageData = {user: this.userdata._id, number: this.activeChat}
-          // eslint-disable-next-line no-undef
-        } else if (result.isDenied) {
-          // eslint-disable-next-line no-undef
-          this.$swal.fire('contacts not deleted', '', 'info')
-        }
+    async handleSubmit () {
+      this.submitted = true
+      if (!await this.v$.$validate()) return
+      const result = await this.$store.dispatch(post, {
+        url: this.selected ? 'contact/update' : 'contact/create',
+        data: { ...this.form, contact_id: this.selected?._id }
       })
+      if (result) {
+        this.$refs['modal-contact'].hide()
+        this.$emit('onaddContact')
+      }
     },
-    searchContact () {
-      var search = new RegExp(this.query, 'i')
-      this.search_contacts = this.contacts.filter(item => {
-        if (search.test(item.first_name)) {
-          return search.test(item.first_name)
-        } else if (search.test(item.last_name)) {
-          return search.test(item.last_name)
-        } else if (search.test(item.number)) {
-          return search.test(item.number)
-        }
+    async deleteContact (contact) {
+      const name = [contact.first_name, contact.last_name].filter(Boolean).join(' ')
+      const confirmation = await this.$swal.fire({
+        title: 'Delete contact?',
+        text: name + ' (' + contact.number + '). SMS history will be kept.',
+        showCancelButton: true,
+        focusCancel: true,
+        confirmButtonText: 'Delete'
       })
-    }
-  },
-  watch: {
-    contacts: function (newVal, oldVal) {
-      this.searchContact()
-      // console.log('Prop changed: ', newVal, ' | was: ', oldVal)
+      if (!confirmation.isConfirmed) return
+      const result = await this.$store.dispatch(post, {
+        url: 'contact/delete', data: { contact_id: contact._id }
+      })
+      if (result) {
+        this.$refs['modal-contact'].hide()
+        this.$emit('onaddContact')
+      }
     }
   }
 }
 </script>
 <style scoped>
- .pointer-icon{
-     cursor: pointer;
- }
- .close {
-    margin: 0 !important;
-}
-.paperClip{
-  border-radius: 0% !important;
-  border-top-left-radius: 5px !important;
-  border-bottom-left-radius: 5px !important;
-  padding: 0.5rem 0.75rem !important;
-  border-right: 1px solid lightgray;
-  background: white !important;
-}
-.csv_field_input{
-  background: white !important;
-  color: black !important;
-}
+.pointer-icon { cursor: pointer; }
 </style>

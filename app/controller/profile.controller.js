@@ -66,7 +66,7 @@ exports.getProfile = async (req, res) => {
 };
 exports.deleteProfile = async (req, res) => {
     try{
-        var settingCheck = await Setting.findOne({_id:{$eq: req.body.profile_id} })
+        var settingCheck = await Setting.findOne({_id:{$eq: req.body.profile_id}, user: req.user.id })
         // var getData = await Setting.deleteOne({_id:req.body.profile_id })
         if(settingCheck){
             Message.deleteMany({setting:settingCheck._id })
@@ -135,7 +135,6 @@ exports.deleteProfile = async (req, res) => {
                 const client = twilio(settingCheck.twilio_sid, settingCheck.twilio_token)
                 client.incomingPhoneNumbers(settingCheck.sid)
                 .update({
-                    smsUrl: '',
                     voiceUrl: '', 
                     statusCallback: ''
                 })
@@ -159,9 +158,9 @@ exports.updateProfile = async (req, res) => {
         let validation = new Validator(req.body, rules);
         if(validation.passes()){
             // var setting = await Setting.findById(req.body.profile_id)
-            var setting = await Setting.findOne({_id: { $eq: req.body.profile_id}})
+            var setting = await Setting.findOne({user: req.user.id, _id: { $eq: req.body.profile_id}})
             setting.profile = req.body.profile;
-            var save = setting.save();
+            var save = await setting.save();
             if(save){
                 res.send({status:true, message:'Profile update successfully!', data:setting});
             }else{

@@ -1,0 +1,177 @@
+Current implementation update | 13 December 2026
+------------------------------------------------
+The local follow-up enables incoming SMS, delivery and image MMS with
+authenticated verification by reference. See LOCAL-V2.md for current setup
+and PROJECT_STATUS.md for tests and limitations. Earlier sections are
+historical. Change forwarding only after the new code is deployed.
+
+Phase 2 update | 13 December 2026
+---------------------------------
+The owner approved staged work and confirmed there are no Twilio accounts.
+On feature/didforsale-sms the app now offers outbound DIDForSale SMS instead
+of Twilio SMS. The transition recommendation below is historical. Voice
+dependencies remain. See LOCAL-V2.md for current setup and PROJECT_STATUS.md
+for tests. Do not configure forwarding yet. Both callback routes return 404.
+Receipts are explicitly off. The inventory path below now includes /products.
+
+DIDForSale SMS replacement | Phase 1 review | 13 December 2026
+VoIP/VoIP-v2-app-cleanup • repair/app-cleanup • baseline a404290
+
+Decision requested
+------------------
+Approve a staged SMS replacement with offline mocks first. Keep DIDForSale
+callbacks disabled until authentication is verified for both inbound messages
+and receipts. The reviewed public specifications describe API client credentials
+but give no verifiable callback signature, authenticated header or equivalent.
+A destination DID, reference ID or deliveryReceipt flag cannot establish origin.
+Do not put secrets in URLs or accept unsigned events. Ask DIDForSale for its
+supported verification procedure, raw synthetic examples with headers, replay
+window, retry schedule and acknowledgment rules. If none exists, a separately
+approved design is needed. Do not silently substitute polling or retrieve CDRs.
+
+Recommended scope is new SMS profiles only. Keep legacy Twilio history readable
+and existing voice resources intact. Confirm whether existing Twilio SMS must
+stay operational during transition. Recommend keeping it until verified cutover,
+then disabling new sends and retiring callbacks after pending receipts drain.
+Do not remove Twilio voice as part of this SMS change.
+
+Verified baseline
+-----------------
+The branch and cached fork tip matched a404290. This includes Steel Blue and
+the email removal with signing checks retained. The workspace handoff points to
+an earlier main revision. The branch handoff records a prior build, isolated
+MongoDB smoke and mocked send. Reran npm --prefix frontend test (10 passed)
+and node --test test/profile-lookup.test.cjs (2 passed) on Node 22.23.4.
+No fresh browser, build, MongoDB or live tests. The previously intermittent
+smoke ordering assertion remains open. No provider or deployment changes.
+
+Official DIDForSale findings
+----------------------------
+Use the V4 Swagger files linked from https://api.didforsale.com/documentation/
+Base https://api.didforsale.com/didforsaleapi/index.php/api/V4
+Use HTTPS Basic auth with API key as username and access token as password.
+Request JSON responses. Never pass these credentials to a callback or media host.
+
+1. POST /SMS/SingleSend uses JSON strings from, to and text, one destination
+   per request. Examples use country-code digits without a plus. For initial
+   North American support normalize to +1 and ten digits in storage, strip the
+   plus only on the wire, validate both directions and reject unsupported or
+   ambiguous formats. Confirm international rules and segment limits first.
+   Inspect HTTP results AND boolean status. Success example has code 100,
+   sms_status SENT, sms_id, referenceid and the separate spelling refrence.
+   The older guide shows fewer fields. Never treat refrence as an alias without
+   confirmation. Require a usable ID and preserve IDs as opaque strings.
+   https://api.didforsale.com/documentation/send_sms.yml
+   https://docs.didforsale.com/voice-and-sms-apis/sms/sms-apis/send-sms
+
+2. Ask for delivery_receipt = "y" (default "n") and supply delivery_receipt_url.
+   Otherwise requested reports can go to the SMS forwarding URL. Receipt JSON
+   shows deliveryReceipt true, scalar to, from, referenceid, status DELIVERED,
+   created_at, text and media_urls. SENT is acceptance only. Confirm failure
+   values, terminal transitions, ID uniqueness and timing. GET /SMS/detail/{sms_id}
+   describes lookup by SMS or reference ID. No lookup is proposed here.
+   https://api.didforsale.com/documentation/sms_detail.yml
+
+3. Inbound forwarding example has text, from, array to, referenceid and
+   deliveryReceipt false. Respond HTTP 200 after verified durable handling,
+   including duplicates. The provider records response data, so return no
+   personal data. Confirm method, content type and multi-recipient behavior.
+   https://docs.didforsale.com/voice-and-sms-apis/sms/sms-forwarding/sms-forwarding-to-a-webhook
+
+4. SingleSend documents outbound MMS via media_urls array. Prose permits
+   media without text while the schema requires text. Inbound MMS structure,
+   media access, expiry, sizes, counts and types remain unverified. Disable
+   DIDForSale attachments in both composers and enforce SMS-only server-side
+   until resolved. Never fetch unverified URLs. Preserve existing media history.
+   Later require approved HTTPS hosts, network destination checks, no redirects,
+   bounded downloads and content validation before enabling inbound media.
+
+5. POST /products/inventory exposes did, sms_enable and sms_forward plus unrelated
+   configuration. Use bounded pagination, stop on repeated next_page and
+   return only eligible numbers. Recheck ownership on save. Do not auto-activate
+   numbers or change forwarding, voice or SIP. A forwarding API also exists.
+   https://api.didforsale.com/documentation/inventory.yml
+   https://api.didforsale.com/documentation/set_sms_forwarding.yml
+
+Portal checklist after approval and deployment
+---------------------------------------------
+Use an existing authorized messaging-enabled DID. Confirm account eligibility,
+registration and permitted traffic with DIDForSale. Under Tools/Settings →
+API Control obtain an API key and access token via the secure account process.
+https://docs.didforsale.com/voice-and-sms-apis/getting-the-api-key-and-token
+Create a separate app profile, select DIDForSale, enter credentials securely,
+get numbers, select the DID and save. After verification is configured, record
+the prior forwarding choice for rollback, select the number in the portal,
+open SMS, select URL and confirm the proposed inbound URL. The app supplies
+the second URL per send. Both use the public HTTPS BASE_URL origin.
+  <BASE_URL>/api/setting/receive-sms/didforsale
+  <BASE_URL>/api/setting/sms-status/didforsale
+These endpoints are proposed only. No portal changes were made.
+
+Source map and implementation sequence
+--------------------------------------
+1. frontend/src/components/inbox/NumberList.vue owns provider choices, inputs,
+   validation, lookup state and save. Replace Twilio in its current slot with
+   DIDForSale for new profiles. Add masked write-only credentials, configured
+   indicators, stale lookup protection and safe errors. Hide voice overrides
+   for this provider. Keep legacy profiles distinct and prevent conversion
+   in place, including through direct requests. Keep Telnyx signing-key repair.
+
+2. app/model/setting.model.js uses type telnyx or twilio and encrypted
+   twilio_sid and twilio_token. Add didforsale and separate encrypted key and
+   token via the existing AES-GCM helper. Preserve omitted secrets, exclude
+   them from all client projections and logs, and retain the encryption key.
+   Review app/helper/crypto.helper.js and scripts/encrypt-existing-credentials.js.
+   No bulk rewrite. Preserve profile IDs, contacts, messages and legacy fields.
+
+3. app/routes/setting.route.js and app/controller/setting.controller.js handle
+   create, sms-number-list, send-sms, receive-sms/:type and sms-status/:type.
+   Replace binary fallbacks with explicit provider dispatch including unlink,
+   setup and status. Reject unknown types. Verify owner and profile server-side.
+   Use a small fixed-origin Node 22 fetch adapter with timeout and redirects
+   disabled. No new SDK expected. Map invalid credentials, throttling, body
+   status false, malformed responses and network failures to safe per-recipient
+   results. Never retry uncertain sends automatically. Persist each accepted
+   recipient independently and surface ambiguous outcomes for reconciliation.
+
+4. Twilio currently uses incomingPhoneNumbers, messages.create, mediaUrl and
+   statusCallback. Form callbacks carry SmsSid, Body, From, To and indexed
+   media. app/helper/webhook-verify.helper.js checks Twilio signatures using
+   URL, form and token. Telnyx uses timestamped raw-body Ed25519 and nested
+   JSON. Preserve both existing checks. Add separate DIDForSale verification
+   before side effects. Validate bounded payloads, correct event kind and a
+   single unambiguous profile destination. Never copy TwiML replies or Twilio
+   remote message deletion. Reject spoofed, malformed and cross-profile events.
+
+5. app/model/message.model.js stores sid, setting, user, peer number, local
+   telnyx_number even for Twilio, direction type, status, contact and media.
+   Keep these conventions. Use referenceid for receipt correlation and retain
+   sms_id separately. Add a DIDForSale-only partial unique index on profile,
+   direction and new reference field after confirming uniqueness. Scope updates
+   by owner, profile, direction and reference. Handle early receipts without
+   dropping them, subject to confirmed retries. Never downgrade final states.
+   Emit user_message once after insertion to the owner room with stable
+   notificationId. Reuse the account's current normalized contact map.
+
+6. Twilio also powers app/controller/{call,fallback,profile,user}.controller.js,
+   app/helper/{common,twilio}.helper.js, call routes, setting fallback routes,
+   SIP/TwiML setup and resource teardown. Review CallView.vue, CallSetting.vue,
+   setting/call/twilio/* and TelnyxSetting.vue for provider assumptions. Exclude
+   DIDForSale from voice initialization and cleanup. Retain backend twilio,
+   frontend twilio-client, its override, lockfiles and app.js CSP while voice
+   depends on them. Remove obsolete SMS-only forms, routes and helpers after
+   cutover. Review LOCAL-V2.md and tests. Leave historical notes intact.
+
+Acceptance checks before rollout
+--------------------------------
+Use Node 22 lockfile installs, mocked HTTP and synthetic credentials, fresh
+loopback MongoDB and isolated accounts. Extend test/profile-lookup.test.cjs,
+frontend unit tests and scripts/local-smoke.cjs. Cover pagination, secret
+redaction, rename/reload, duplicate DID, wrong owner, partial sends, timeout,
+HTTP 200 with failure, persistence, replay races, invalid signatures, inbound
+versus receipt routing, out-of-order statuses, one notification, contact
+rename/delete fallback, legacy history and blocked media. Repeat Telnyx lookup,
+key repair, mock send, signed receive/status and rejection tests. Check legacy
+voice isolation and both composers in a browser. Rebuild tracked Vite assets.
+Review results before any separately approved live tests, push, deployment or
+merge. Keep the previous routing available for an approved rollback.

@@ -14,7 +14,7 @@ exports.twilioTwimlFallback = async (req, res) => {
         let validation = new Validator(req.body, rules);
         if(validation.passes()){
             // var checkSetting = await Setting.findById(req.body.setting_id)
-            var checkSetting = await Setting.findOne({_id: { $eq: req.body.setting_id}})
+            var checkSetting = await Setting.findOne({user: req.user.id, type: 'twilio', _id: { $eq: req.body.setting_id}})
             if(checkSetting){
                 var updateData = {
                     sid: checkSetting.twilio_sid,
@@ -29,7 +29,6 @@ exports.twilioTwimlFallback = async (req, res) => {
                     token: checkSetting.twilio_token,
                     numbersid: checkSetting.sid,
                     voice_url: combineURLs(req.body.url, '/api/call/incomming'),
-                    sms_url: combineURLs(req.body.url, '/api/setting/receive-sms/twilio)')
                 }
                 await twilioHelper.numberFallbackUpdate(updateData2);
 
@@ -50,19 +49,17 @@ exports.twilioNumberFallback = async (req, res) => {
         let rules = {
             setting_id: 'required',
             voice_url: 'required',
-            sms_url: 'required'
         };
         let validation = new Validator(req.body, rules);
         if(validation.passes()){
             // var checkSetting = await Setting.findById(req.body.setting_id)
-            var checkSetting = await Setting.findOne({_id: { $eq: req.body.setting_id}})
+            var checkSetting = await Setting.findOne({user: req.user.id, type: 'twilio', _id: { $eq: req.body.setting_id}})
             if(checkSetting){
                 var updateData = {
                     sid: checkSetting.twilio_sid,
                     token: checkSetting.twilio_token,
                     numbersid: checkSetting.sid,
                     voice_url: req.body.voice_url,
-                    sms_url: req.body.sms_url
                 }
                 await twilioHelper.numberFallbackUpdate(updateData);
                 res.send({status:true, message:'Fallback url updated!', data:checkSetting});
@@ -85,7 +82,7 @@ exports.twilioTwimlGet = async (req, res) => {
         let validation = new Validator(req.body, rules);
         if(validation.passes()){
             // var checkSetting = await Setting.findById(req.body.setting_id)
-            var checkSetting = await Setting.findOne({_id: {$eq: req.body.setting_id}})
+            var checkSetting = await Setting.findOne({user: req.user.id, type: 'twilio', _id: {$eq: req.body.setting_id}})
             if(checkSetting){
                 var updateData = {
                     sid: checkSetting.twilio_sid,
@@ -113,7 +110,7 @@ exports.twilioNumberGet = async (req, res) => {
         let validation = new Validator(req.body, rules);
         if(validation.passes()){
             // var checkSetting = await Setting.findById(req.body.setting_id)
-            var checkSetting = await Setting.findOne({_id: {$eq: req.body.setting_id}})
+            var checkSetting = await Setting.findOne({user: req.user.id, type: 'twilio', _id: {$eq: req.body.setting_id}})
             if(checkSetting){
                 var updateData = {
                     sid: checkSetting.twilio_sid,
@@ -142,7 +139,7 @@ exports.telnyxMessageFallback = async (req, res) => {
         let validation = new Validator(req.body, rules);
         if(validation.passes()){
             // var checkSetting = await Setting.findById(req.body.setting_id)
-            var checkSetting = await Setting.findOne({_id: {$eq: req.body.setting_id}})
+            var checkSetting = await Setting.findOne({user: req.user.id, type: 'telnyx', _id: {$eq: req.body.setting_id}})
             if(checkSetting){
                 var updateData = {
                     apiKey: checkSetting.api_key,
@@ -186,7 +183,7 @@ exports.telnyxTwimlFallback = async (req, res) => {
         let validation = new Validator(req.body, rules);
         if(validation.passes()){
             // var checkSetting = await Setting.findById(req.body.setting_id)
-            var checkSetting = await Setting.findOne({_id: {$eq: req.body.setting_id}})
+            var checkSetting = await Setting.findOne({user: req.user.id, type: 'telnyx', _id: {$eq: req.body.setting_id}})
             if(checkSetting){
                 var updateData = {
                     apiKey: checkSetting.api_key,
@@ -215,7 +212,7 @@ exports.telnyxSipFallback = async (req, res) => {
         let validation = new Validator(req.body, rules);
         if(validation.passes()){
             // var checkSetting = await Setting.findById(req.body.setting_id)
-            var checkSetting = await Setting.findOne({_id: {$eq: req.body.setting_id}})
+            var checkSetting = await Setting.findOne({user: req.user.id, type: 'telnyx', _id: {$eq: req.body.setting_id}})
             if(checkSetting){
                 var updateData = {
                     apiKey: checkSetting.api_key,
@@ -243,7 +240,7 @@ exports.telnyxMessageGet = async (req, res) => {
         let validation = new Validator(req.body, rules);
         if(validation.passes()){
             // var checkSetting = await Setting.findById(req.body.setting_id)
-            var checkSetting = await Setting.findOne({_id: {$eq: req.body.setting_id}})
+            var checkSetting = await Setting.findOne({user: req.user.id, type: 'telnyx', _id: {$eq: req.body.setting_id}})
             if(checkSetting){
                 var updateData = {
                     apiKey: checkSetting.api_key,
@@ -270,7 +267,7 @@ exports.telnyxTwimlGet = async (req, res) => {
         let validation = new Validator(req.body, rules);
         if(validation.passes()){
             // var checkSetting = await Setting.findById(req.body.setting_id)
-            var checkSetting = await Setting.findOne({_id: {$eq: req.body.setting_id}})
+            var checkSetting = await Setting.findOne({user: req.user.id, type: 'telnyx', _id: {$eq: req.body.setting_id}})
             if(checkSetting){
                 var updateData = {
                     apiKey: checkSetting.api_key,
@@ -297,7 +294,7 @@ exports.telnyxSipGet = async (req, res) => {
         let validation = new Validator(req.body, rules);
         if(validation.passes()){
             // var checkSetting = await Setting.findById(req.body.setting_id)
-            var checkSetting = await Setting.findOne({_id: {$eq: req.body.setting_id}})
+            var checkSetting = await Setting.findOne({user: req.user.id, type: 'telnyx', _id: {$eq: req.body.setting_id}})
             if(checkSetting){
                 var updateData = {
                     apiKey: checkSetting.api_key,
@@ -318,6 +315,7 @@ exports.telnyxSipGet = async (req, res) => {
 
 exports.checkCallSetting = async(req, res) => {
     try{
+        if (!['twilio', 'telnyx'].includes(req.body.type)) return res.sendStatus(400);
         if(req.body.type == 'telnyx') {
             var rules = {
                 api_key: 'required',

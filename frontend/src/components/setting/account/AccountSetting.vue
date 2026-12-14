@@ -8,6 +8,9 @@
           <li class="list-group-item" @click="enableMenu('password')" style="cursor: pointer">
             <b-icon icon="key" font-scale="1" aria-hidden="true" class="mx-2"></b-icon>Change Password
           </li>
+          <li class="list-group-item" @click="$emit('open-mfa')" style="cursor: pointer">
+            <b-icon icon="shield-lock" font-scale="1" aria-hidden="true" class="mx-2"></b-icon>MFA Settings
+          </li>
           <li class="list-group-item" @click="deleteAccount()" style="cursor: pointer">
             <b-icon icon="trash" font-scale="1" aria-hidden="true" class="mx-2"></b-icon>Delete Account
           </li>
@@ -57,6 +60,7 @@ import ChangePassword from './ChangePassword.vue'
 import { post } from '../../../core/module/common.module'
 import CallSetting from '../CallSetting.vue'
 export default {
+  emits: ['open-mfa'],
   components: { ChangeUsername, ChangePassword, CallSetting },
   data () {
     return {

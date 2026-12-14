@@ -1,6 +1,125 @@
 # VoIP V2 handoff
 
-Updated December 12, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
+Updated December 13, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
+
+
+## December 13, 2026 — DIDForSale inbound, delivery and image MMS
+
+- Resume on `feature/didforsale-sms` in `VoIP/VoIP-v2-app-cleanup`. Started clean at 6e9ccf8 matching the previously pushed fork branch. Owner confirmed live profile setup and outbound texts on the earlier build. Running SHA unverified. This follow-up is local only. No push, deployment, live carrier access or configuration changes.
+- [Current setup and limitations](LOCAL-V2.md#didforsale-sms-delivery-reports-and-image-mms) supersede earlier outbound-only notes. Added explicit JSON receive and status routes. No provider signature specification found. Treat callbacks as hints and verify individual references via fixed-host, authenticated DIDForSale V4 SMS/detail before accepting data. Reject mismatches and unverified attachment URLs. No polling, message logging or account-wide records. Duplicate upserts and terminal state guards protect stored events. Socket.IO refreshes the account's conversation. SingleSend requests receipts and accepts owner-scoped uploads. No new dependencies or migrations.
+- Node 22 Vite build passed with existing chunk advisory. All 10 frontend and 7 backend tests passed. Fresh loopback MongoDB 8.0.40 tests covered mocked inbound and outbound SMS/MMS, duplicate callbacks, wrong content, status transitions, media ownership, contacts, signed Telnyx inbound/status and mocked Telnyx sends. Temporary Chromium with mocked carrier, real local HTTP and sockets verified profile setup, attachment upload, Submitted to delivered, altered callback rejection and incoming text/image display. No live verification of these changes.
+- Next after separately approved push and deployment, check the SMS forwarding URL and confirm that authenticated detail supports inbound records, timing, terminal statuses and MMS URLs. The public detail example is outbound and lacks media. Media hosts outside didforsale.com remain unsupported. Retry policy and provider size limits are unconfirmed. Obtain separate permission for live tests.
+
+## December 13, 2026 — DIDForSale outbound SMS and offline callback tests
+
+- Resume in `VoIP/VoIP-v2-app-cleanup` on `feature/didforsale-sms`, branched from `repair/app-cleanup` at d944223 after Phase 1. The owner approved staged work and confirmed no Twilio accounts. No push, merge, deployment, live service credentials, portal changes or carrier traffic.
+- Replaced Twilio SMS selection, provisioning, sending, fallback fields, callbacks and carrier-side SMS deletion. Kept legacy records and voice dependencies. DIDForSale profiles are SMS-only. Number lookup now requires a session. Profile and fallback queries check the owner and provider where applicable. No backfill or record deletion.
+- DIDForSale V4 uses POST /products/inventory and /SMS/SingleSend. The fixed-host adapter uses Node fetch, Basic authentication, bounded pagination, timeout and no redirects. Save rechecks SMS eligibility. Credentials are write-only, encrypted and excluded from default projections. Separate partial unique indexes cover configured DIDForSale numbers and per-profile directional references. Check index creation on any approved rollout. Outbound messages use existing contact resolution, per-recipient persistence and explicit uncertainty on ambiguous failures. No automatic retries. [Setup and test instructions](LOCAL-V2.md) and [research](DIDForSale_Plan.txt).
+- Inbound and receipt HTTP routes return 404. No verified callback authentication contract. The internal event processor is exercised only by synthetic tests. Simulated DELIVERED and FAILED handling does not establish live status vocabulary. No MMS. Confirm authentication, retry timing, early receipts, ID uniqueness, status values, number eligibility and media constraints before expanding support. Do not enable forwarding, paste credentials into chat or run live tests without separate approval.
+- Passed Node 22.23.4 lockfile installs, Vite build (existing chunk advisory), 10 frontend and 5 backend unit tests, fresh loopback MongoDB 8.0.40 smoke and mocked provider smoke. Covered owner isolation, eligibility, encryption, disconnect and history, signed Telnyx inbound and status, mocked Telnyx send, DIDForSale partial sends, duplicate suppression, event routing, contact names and disabled HTTP routes. Concurrent offline upserts exposed a duplicate key race. Now verify a matching record before acknowledging a duplicate. The existing smoke ordering failure recurred. The outbound fixture now uses a later ObjectId timestamp to make the test deterministic. Actual same-second cross-process ordering remains unchanged.
+- Temporary Chromium harness with synthetic credentials and mock provider responses passed profile selection, lookup, save, reload, browser storage check, hidden compose attachment and outbound SMS. An initial save returned 400 without a captured cause. Later runs passed with distinct fixture numbers. Repeated logins hit the local rate limiter and the isolated rerun passed. No rate-limit changes. Mobile, legacy calling, real API behavior and carrier delivery remain unverified. No live rollout approval.
+
+## December 13, 2026 — DIDForSale Phase 1 review
+
+- Resume on `repair/app-cleanup` in `VoIP/VoIP-v2-app-cleanup`. Clean baseline a404290 matched the cached fork branch, superseding the earlier local-only note. Workspace main notes are historical for this task.
+- [Research and proposed implementation](DIDForSale_Plan.txt) also copied to /home/codex/VoIP/DIDForSale_Plan.txt. Reviewed official V4 specs and application paths. No application changes, migration, live API calls, push or deployment.
+- Node 22.23.4 rerun passed 10 frontend and two mocked lookup tests. Prior build and database results below were not rerun. DIDForSale remains unimplemented and untested.
+- Await approval for staged SMS work. Confirm callback authentication for messages and receipts, retry and ID semantics, MMS limits and legacy Twilio transition. Preserve voice dependencies and existing profiles. Keep callbacks disabled until verified.
+## December 13, 2026 — Email forwarding removed, webhook signing retained
+
+- Resume in `VoIP/VoIP-v2-app-cleanup` on `repair/app-cleanup`. Started clean at `8261fc9`, matching the cached fork branch. The workspace handoff describes the earlier main promotion. This batch is local only. No push, merge, deployment, live carrier access or database migration.
+- In NumberList.vue, the regular profile save posts to /api/setting/create and includes the public key when supplied. The separate authenticated /api/setting/telnyx-signing-key action repairs an existing numbered Telnyx profile without provider setup. The setting controller checks ownership, profile type and canonical Base64 representing 32 bytes. It updates only Setting.telnyx_public_key. Normal edits can preserve an omitted key.
+- The receive-sms and sms-status handlers and call controller use webhook-verify.helper.js to verify Ed25519 signatures over the timestamp and raw body within five minutes. Missing keys block incoming messages and delivery updates. Outbound send-sms and number lookup use Telnyx API credentials. Twilio uses its SID and token for API access and validates callbacks with its token, URL and form parameters. Kept both controls. A future UI could collapse the key under a configured indicator with a Replace action, keeping missing keys visible and preserving the isolated save.
+- Removed Email Settings, four /api/email endpoints, the post-receipt SMTP forwarding path, PGP support, schema defaults and email model. Removed nodemailer, nodemailer-openpgp, openpgp and unused @sendgrid/mail plus the PGP override. No active SMTP environment configuration found. No recovery, verification, alert or MFA sender depended on this path. User.email remains the username used by login, account edits, sessions and TOTP. Browser SMS notifications remain available in General.
+- Legacy settings.emailnotification and emails records (SMTP connection and credentials, sender, recipient, PGP preferences and public key) remain untouched during normal use. Explicit account closure retains owner-scoped cleanup using the verified account's ObjectId. No migration required. Consider a separately approved purge if unused credentials must be retired.
+- Node 22.23.4 lockfile installs, Vite build, 10 frontend tests, two provider tests, backend syntax checks and isolated loopback MongoDB smoke passed. Verified four retired routes return 404, legacy flag preservation, profile renames, signing key authorization, rejected invalid callbacks, signed inbound persistence, socket delivery, signed status, signup, login and TOTP. A temporary extended run with a mocked Telnyx SDK verified outbound send, callback URL, persistence and scoped legacy cleanup on synthetic account closure. That run spaced fixture inserts to avoid the earlier ordering issue, which remains open. ESLint 7 reported the same 67 findings on Setting.vue with no new findings. Existing Vite chunk warning remains. Browser and live behavior were not tested.
+
+### Manual checklist for this batch
+
+1. Use [local setup](LOCAL-V2.md), synthetic accounts and mocked providers. On desktop and mobile open Settings, confirm Email Settings is absent, and check General, Profile Settings and Account Settings. Test browser SMS alerts and reload preferences.
+2. Sign up, change username and password, then sign in. Enable TOTP and check rejection of an incorrect code and acceptance of a fresh valid code.
+3. Rename each provider profile and reload. Save a synthetic signing key on an existing Telnyx number. Confirm no routing change and that an invalid key fails.
+4. With legacy forwarding enabled in synthetic data, submit a signed inbound fixture. Check inbox and conversation delivery without email. Reject altered payloads. Send through a mock, check the outgoing bubble and apply a signed delivery update.
+5. Obtain separate approval before pushing or deploying.
+
+## December 13, 2026 — Steel Blue accepted for repair/app-cleanup
+
+- Resume in `VoIP/VoIP-v2-app-cleanup` on `repair/app-cleanup`. The owner approved merging `testing/steel-blue` and pushing the repair branch to `1086382/VoIP`. Both local tips matched GitHub before merging. The first parent is `48c3949` and the second is `09a9a22`.
+- The combined testing commit overlapped the earlier contrast changes. Resolved CSS, test and handoff conflicts with the approved testing versions and regenerated Vite assets. The complete staged tree matched `09a9a22` before adding this entry. Only this handoff differs.
+- Node 22.23.4 build passed with the existing chunk warning. All ten frontend and two provider tests passed. Browser and database checks below are from the identical testing build. They were not repeated during the merge. The intermittent smoke ordering issue remains open.
+- Keep the testing branch for reference. No main change or deployment. Any later promotion or deployment needs separate approval.
+
+## December 13, 2026 — Steel Blue combined testing batch
+
+- Resume in `VoIP/VoIP-v2-app-cleanup` on `testing/steel-blue`. The owner requested one combined commit on a new GitHub testing branch. Its parent is `4cc9bda`. It includes the contrast and dialog changes from `9ef8960` and `48c3949` plus Steel Blue. The original `repair/app-cleanup` remains at `48c3949`. The colors and branch notes below describe earlier iterations. No main change, deployment or live carrier use.
+- The seven Steel Blue tokens in `frontend/src/assets/css/main.css` run from #EFF5FA and #C9DCEB for light hover and selection through #91B4D0 for dark-mode actions, #4682B4 for light-mode progress, #35658A for primary buttons and outgoing messages, #254963 for dark selection and #182F42 for deep-blue ink. Light surfaces are off-white and gray. Dark navigation, chat and elevated surfaces use #111827, #1F2937 and #374151. Preserved semantic status colors, popup separation and layout. Updated the browser mask tint and theme metadata. Existing raster icons are unchanged.
+- Local Chromium computed colors and WCAG calculations gave 6.21 to 1 for white on outgoing bubbles and light-mode primary actions, 6.33 to 1 for dark-mode primary actions and 16.12 and 9.47 to 1 for incoming text in light and dark modes. Reviewed masked conversation screenshots in both themes. Axe found no confirmed text contrast violations on login, contact editor, profile editor, conversation, compose and General in either theme. Some obscured background elements were inconclusive. Follow the manual checklist below on mobile and desktop, including hover, focus, notifications and native controls.
+- Extended the palette tests to resolve CSS variable references and cover selected items, progress and outgoing text independently of buttons. Node 22 build, ten frontend tests, two provider tests and ESLint on the changed spec passed. Existing Vite size advisory remains. The isolated synthetic smoke hit the previously documented line 174 ordering issue once and passed unchanged against another fresh database. No backend changes. Next, test the new branch separately and obtain approval before any deployment or merge.
+
+## December 13, 2026 — Popup and message pane follow-up
+
+- Resume on `repair/app-cleanup` in `VoIP/VoIP-v2-app-cleanup`. Started clean at `9ef8960`, verified on the GitHub fork. This follow-up is authorized for a testing push to the same branch only. No merge or deployment.
+- Profile Settings and the shared Add/Edit Contact dialog now use lighter charcoal (#38393F) in dark mode, plus a border and shadow in both modes. The dark conversation pane is #1B1C20 and incoming bubbles are #34353A to preserve separation. Light backgrounds remain white. Extended the palette tests and rebuilt Vite assets.
+- Node 22 build passed with the existing chunk warning. Ten frontend tests, two provider tests and ESLint on the changed spec passed. The unchanged isolated MongoDB smoke failed once at line 174 as previously observed, then passed on a fresh database. The ordering issue remains open.
+- Verified computed backgrounds in both themes using local Chromium with synthetic data. Reviewed masked dark-mode screenshots of both editors and the open conversation. Axe reported no confirmed text contrast failures, with obscured background elements unresolved. Next, compare the two popups against the dimmed inbox and check bubble separation on the target desktop and mobile displays.
+
+## December 13, 2026 — GUI readability audit
+
+- Resume in `VoIP/VoIP-v2-app-cleanup` on `repair/app-cleanup`. The worktree started clean at `4cc9bda`, matching the cached fork branch. This local batch follows the contact changes. The workspace handoff covers an earlier main promotion. No merge, push, deployment, live account access or carrier testing.
+- The Vue entry point loads Bootstrap, BootstrapVueNext, Vue Select and SweetAlert2 before `src/assets/css/main.css`. The root dark class also covers dialogs mounted outside the app. Mapped library defaults to the shared palette, strengthened secondary text, links, validation, placeholders, control borders and focus indicators, and kept dark text on orange in both modes. Removed white read-only URL overrides in five provider forms. Corrected number-picker opacity, MFA indicators, dialer actions, attachment controls and signup theme initialization on direct navigation. Notification logic and messaging behavior are unchanged.
+- Calculated WCAG contrast for tertiary text on the secondary surface improved from 2.39 to 5.73 in light mode and 3.44 to 9.76 in dark mode. Incoming bubble text measured 17.29 and 12.80 respectively. Outgoing text measured 9.94 in both. New tests check opaque palette pairs at 4.5 for text and 3 for control borders. They do not evaluate the CSS cascade or translucent overlays.
+- Node 22.23.4, both lockfile installs, 10 frontend tests, two provider tests and Vite build passed. Rebuilt tracked assets. Existing large-chunk advisory remains. Temporary ESLint 7 with repository configuration passed the new test. Component lint retained 1,528 findings with no increases by file, rule and message.
+- Temporary headless Chromium and axe-core color-contrast scans used the local Vite build and isolated synthetic MongoDB records in both themes. Covered signup, login validation, TOTP, inbox, open conversation, profile dropdown, compose, contacts, edit, delete confirmation, CSV import, settings, General with SMS preferences, Account Settings, Email Settings and Profile Settings. No confirmed text contrast violations in those scans. Axe left some fields and content obscured by menus or dialogs unresolved. This was automated testing. Visual inspection, native controls, OS notifications, mobile layout and exhaustive interaction states remain pending. Provider fallback screens, call UI and MFA enrollment were reviewed in source only.
+- The unchanged loopback smoke passed once and failed twice at `scripts/local-smoke.cjs:174` with receive instead of send. The inbox sorts by descending MongoDB ID. IDs generated in separate processes within one second can sort out of insertion order. A separate temporary copy with a 1.1-second delay before outbound insertion passed all assertions. This supports a timing hypothesis. Investigate ordering separately before relying on this check. No backend or smoke script changes in this batch.
+
+### Manual visual checklist
+
+Repeat each step in **Light Mode** and **Dark Mode** on desktop and a narrow mobile viewport using [an isolated local instance](LOCAL-V2.md), synthetic records and mocked providers. Check ordinary text at 4.5 to 1 and large text, icons, focus rings and control boundaries at 3 to 1 against the actual adjacent color. Check hover, keyboard focus, selection, disabled and read-only states wherever available.
+
+1. Open signup directly, reload, sign in, trigger validation and check TOTP digits, hints, links and version text.
+2. Search conversations, switch All and Unread, select a row and compare badges, dates, both bubbles, timestamps and composer icons. Open Compose and check recipient options, removable tags, attachment preview and validation.
+3. Search Contacts, add and edit a record, cancel deletion and open CSV import. Check the sample link, disabled Import button, file picker, errors and confirmation actions.
+4. Open the profile menu, Add Profile and Profile Settings. Switch providers, check warning and checkbox, selected number, empty and filtered options, keyboard highlight, mocked lookup failure and save feedback.
+5. In General, toggle the theme, reload, inspect volume, unavailable preview, test controls and permission feedback. Check Email Settings, textarea and each provider's read-only fallback URLs.
+6. Check username, password, MFA verification and enrollment, copy feedback, and cancel account deletion. With simulated calls only, check timer, keypad and accept or reject controls. Verify dialogs and close icons remain legible over backdrops.
+7. Record residual issues and obtain separate approval before pushing or deploying.
+
+## December 13, 2026 — Contact management and messaging names
+
+- Resume in `VoIP/VoIP-v2-app-cleanup` on `repair/app-cleanup`. Started clean at `380c493`, the previous GUI cleanup commit, matching the cached fork branch. The workspace-level handoff still describes the earlier main promotion. This batch is local only. No main change, push, deployment or carrier test.
+- Contacts now opens Import with a downloadable example. Papa Parse handles quotes and export round trips. Invalid headers and broken quoting stop the file. Bad rows, duplicate numbers and rows exceeding 500 are counted separately. Existing contacts win. Concurrent create, edit and import checks are serialized per owner within one Node process. Multiple server processes would need additional coordination. No schema change.
+- Removed the sole caller and route for bulk deletion. Account closure still has its independent cleanup. Both individual delete controls confirm the stored name and number and use owner-scoped deletion. Contact creation no longer updates historical SMS.
+- Both SMS directions store the other party in `number`. The account address book is shared across that account's profiles. Inbox reads remain scoped by account and profile. The list, search and open chat use the current account's normalized number map. Unmatched or ambiguous entries show the number. Bare ten-digit numbers assume +1. Use explicit +country codes elsewhere. Changes in another tab require refreshing.
+- Verified locally with Node 22.23.4, both lockfile installs, eight frontend tests, two provider tests, Vite build and fresh loopback MongoDB 8.0.40 smoke. Covered malformed and repeated CSV rows, simultaneous imports at capacity, cross-owner deletion rejection, stale foreign references, profile isolation, inbound and outbound lookups, rename and unchanged SMS after deletion and recreation. Temporary jsdom test with mocked modal, store and confirmation covered add, import, cancel and confirmed deletion.
+- ESLint 7 with the repository config passed new helpers, unit tests and Contact.vue. Dashboard and NumberList retain 766 findings combined, down from 798 with no increases by file, rule and message. Vite still warns about chunk size. Real browser layout and native file selection remain unverified.
+
+### Manual checklist for an isolated browser and synthetic account
+
+1. Open Contacts on desktop and mobile. Verify Import replaces bulk deletion. Download the sample or save this UTF-8 CSV.
+
+```csv
+first_name,last_name,number,note
+Alex,Rivera,+12025550123,"Example, only"
+Sam,Lee,+442079460123,
+```
+
+2. Import twice. Verify two additions then two duplicates. Export and reimport. Check the comma in the note. Try a missing first name, an invalid phone and a broken quote. Verify counts or file errors and unchanged existing records.
+3. Open an isolated conversation with synthetic inbound and outbound records for (202) 555-0123. Verify Alex Rivera in the inbox, search and chat. Rename Alex and check both views immediately. Check an unmatched number, another profile's inbox and a separate account.
+4. Open the pencil editor. Verify Add Multiple is absent. Cancel Delete and check the record remains. Confirm Delete for the named contact and verify number fallback, preserved SMS after reload and Sam still present. Add a contact again from the chat.
+5. Obtain separate authorization for any push or deployment.
+
+## December 13, 2026 — Local GUI cleanup
+
+- Resume on `repair/app-cleanup` in `VoIP/VoIP-v2-app-cleanup`. The clean main worktree and GitHub fork main matched `7dfae456072b29dc9bbb645de7e8a508af89b848` before branching. No merge, push, deployment or live tests.
+- Removed both messaging call launchers and their exclusive handlers. Kept incoming calls and backend code intact. General now holds the existing SMS and theme controls. Account Settings opens MFA through the same password verification flow. Both back arrows return to Account Settings.
+- Profile Settings now warns inline about messaging updates and call routing. Existing call settings are preserved unless replacement is checked. Changing number or provider or closing the modal clears consent. The existing provider check and setup for numbers without call settings remain in place.
+- Node 22.23.4 lockfile installs, five frontend tests, two provider tests, production build and fresh loopback MongoDB smoke passed. Vite still advises about large chunks. Temporary jsdom checks covered menu navigation, mocked verification and theme storage. Eight mocked save cases covered both providers, existing settings and override choice. Temporary ESLint 7 with the repository config reported 902 findings across five edited components versus 943 on main. No increase by file, rule and message. Source whitespace checks passed.
+- Next, manually check the following in an isolated browser with synthetic data and mocked providers. Native notifications and real browser layout remain unverified. Obtain separate approval before pushing or deploying.
+
+1. Check inbox and open chat on desktop and mobile. Confirm both call buttons are absent and Compose, Contacts and chat controls remain accessible.
+2. Open Settings → General. Toggle Dark Mode, adjust SMS preferences, test sound and desktop notifications, reload and verify persistence.
+3. Open Account Settings → MFA Settings. Check rejected and valid passwords, both back paths and the remaining settings links.
+4. Edit a profile. Check the inline warning, validation and failed-save feedback. Verify default preservation, explicit replacement and reset on number change or reopen. Save and reload without an override dialog.
 
 ## December 12, 2026 — Clean profile repairs promoted to main
 
