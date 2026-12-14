@@ -198,7 +198,9 @@
                 </div>
                 <div class="time">
                   {{ $moment(message.created_at).format("LLL") }}
-                  <!-- January 1, 2000 10:00 AM -->
+                  <span v-if="activeProfile?.type === 'didforsale' && message.type === 'send' && message.status">
+                    · {{ message.status === 'sent' ? 'Submitted' : message.status }}
+                  </span>
                 </div>
               </div>
             </div>
@@ -216,7 +218,7 @@
                 v-model="messageBody"
                 v-on:keyup.enter="sendSms"
               />
-              <a v-if="activeProfile?.type !== 'didforsale'" class="m-2" @click="file_upload()" href="javascript:void(0)">
+              <a class="m-2" @click="file_upload()" href="javascript:void(0)">
                 <b-icon icon="paperclip" scale="2"></b-icon>
               </a>
             </div>
@@ -287,7 +289,7 @@
             <span v-if="v$.sms.message.required.$invalid">Message is required</span>
           </div>
         </div>
-        <div v-if="activeProfile?.type !== 'didforsale'" class="input-group mb-3">
+        <div class="input-group mb-3">
           <div class="input-group-prepend">
             <span
               class="input-group-text paperClip chat-input"
@@ -377,6 +379,7 @@ export default {
       filesToDo: 0,
       uploadProgress: [],
       uploadedImages: [],
+      pendingImages: 0,
       activeChatData: false,
       activeProfile: null,
       activeChat: "",
@@ -584,7 +587,10 @@ export default {
       this.handleFiles(files);
     },
     handleFiles(files, modelFile = false) {
-      if (this.activeProfile?.type === "didforsale") return;
+      if (this.activeProfile?.type === "didforsale" &&
+          this.uploadedImages.length + this.pendingImages + files.length > 5) {
+        return this.$swal.fire("Choose up to five images", "", "warning");
+      }
       if (modelFile) {
         this.modelMms = true;
         var filesData = [];
@@ -622,6 +628,8 @@ export default {
       }
     },
     uploadFile(file, i) {
+      const owner = this.activeProfile?._id;
+      this.pendingImages++;
       const fileUploadURL = combineURLs(this.baseurl, '/api/media/upload-files');
       var xhr = new XMLHttpRequest();
       var formData = new FormData();
@@ -633,10 +641,14 @@ export default {
       });
 
       xhr.addEventListener("readystatechange", function (e) {
-        if (xhr.readyState === 4 && xhr.status === 200) {
+        if (xhr.readyState !== 4) return;
+        $this.pendingImages--;
+        if ($this.activeProfile?._id !== owner) return;
+        if (xhr.status === 200) {
           var response = JSON.parse(xhr.responseText);
           $this.uploadedImages.push(`${response.data.media}`);
-        } else if (xhr.readyState === 4 && xhr.status !== 200) {
+        } else {
+          $this.$swal.fire("Upload failed", "Choose a JPEG, PNG or GIF up to 10 MiB.", "warning");
         }
       });
 
@@ -644,7 +656,6 @@ export default {
       xhr.send(formData);
     },
     highlight(e) {
-      if (this.activeProfile?.type === "didforsale") return;
       document.getElementById("drop-area").style.display = "block";
       this.dropArea.classList.add("highlight");
     },
@@ -659,7 +670,7 @@ export default {
       if (profile?.refresh) {
         this.messages = [];
       }
-      if (profile?.type === "didforsale") {
+      if (this.activeProfile?._id !== profile?._id) {
         this.uploadedImages = [];
         this.modelFileValu = "";
       }
@@ -707,6 +718,7 @@ export default {
         });
     },
     sendSms() {
+      if (this.pendingImages) return this.$swal.fire("Wait for image uploads to finish", "", "info");
       if (this.isLoading) return;
       this.isLoading = true;
       if (this.messageBody.trim() === "" && this.uploadedImages.length === 0) {
@@ -822,6 +834,7 @@ export default {
       this.sms.numbers = "";
     },
     handleSubmit2(e) {
+      if (this.pendingImages) return this.$swal.fire("Wait for image uploads to finish", "", "info");
       if (this.isLoading) return;
       this.addRecipients();
       this.submitted2 = true;

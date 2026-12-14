@@ -1,5 +1,6 @@
 const Setting = require("../model/setting.model");
 const Message = require("../model/message.model");
+const images = require("../helper/didforsale-media");
 const provider = require("../helper/didforsale.helper");
 
 function fail(res, message, code = 400) {
@@ -68,8 +69,8 @@ exports.save = async (req, res) => {
 
 exports.send = async (req, res, profile) => {
   const { numbers, message, media = [] } = req.body;
-  if (!Array.isArray(media) || media.length || typeof message !== "string" || !message.trim()) {
-    return fail(res, "DIDForSale supports text only.");
+  if (typeof message !== "string" || !await images.outbound(media, profile.user) || (!message.trim() && !media.length)) {
+    return fail(res, "Provide text or up to five uploaded JPEG, PNG or GIF images over HTTPS.");
   }
   const recipients = Array.isArray(numbers) ? [...new Set(numbers.map(provider.normalize))] : [];
   if (!recipients.length || recipients.includes(null)) return fail(res, "Check all North American numbers.");
@@ -79,10 +80,10 @@ exports.send = async (req, res, profile) => {
   const data = [], failures = [];
   for (const number of recipients) {
     try {
-      const ids = await provider.send(auth, from, number, message);
+      const ids = await provider.send(auth, from, number, message, media);
       data.push(await Message.create({
         ...ids, user: profile.user, setting: profile._id, number, telnyx_number: from,
-        type: "send", status: "sent", isview: "true", message
+        type: "send", status: "sent", isview: "true", message, media: JSON.stringify(media)
       }));
     } catch (error) {
       const reason = error.rejected || [400, 401, 403, 429].includes(error.status)

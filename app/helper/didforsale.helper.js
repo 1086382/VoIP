@@ -13,9 +13,9 @@ function credentials(input) {
   return fields.map(v => v.trim());
 }
 
-async function post(path, auth, body) {
+async function request(path, auth, body) {
   const response = await fetch(base + path, {
-    method: "POST", redirect: "error", signal: AbortSignal.timeout(12000),
+    method: body ? "POST" : "GET", redirect: "error", signal: AbortSignal.timeout(12000),
     headers: {
       Authorization: "Basic " + Buffer.from(auth.join(":")).toString("base64"),
       "Content-Type": "application/json", Accept: "application/json"
@@ -36,7 +36,7 @@ async function inventory(auth) {
   let page = 1;
   while (seen.size < 20) {
     seen.add(page);
-    const result = await post("/products/inventory", auth, { next_page: page });
+    const result = await request("/products/inventory", auth, { next_page: page });
     if (!Array.isArray(result.did)) throw new Error("Invalid inventory");
     for (const item of result.did) {
       const number = normalize(String(item.did));
@@ -54,9 +54,18 @@ function identifier(value) {
   return typeof value === "string" && /^[!-~]{1,200}$/.test(value) ? value : null;
 }
 
-async function send(auth, from, to, text) {
-  const data = await post("/SMS/SingleSend", auth, {
-    from: from.slice(1), to: to.slice(1), text, delivery_receipt: "n"
+async function detail(auth, id) {
+  if (!/^[a-zA-Z0-9_-]{1,200}$/.test(id)) throw new Error("Invalid reference");
+  const result = await request("/SMS/detail/" + id, auth);
+  return result.sms_cdr;
+}
+
+async function send(auth, from, to, text, media = []) {
+  const origin = process.env.BASE_URL?.trim().replace(/\/+$/, "");
+  const data = await request("/SMS/SingleSend", auth, {
+    from: from.slice(1), to: to.slice(1), text, delivery_receipt: "y",
+    ...(origin?.startsWith("https://") && { delivery_receipt_url: origin + "/api/setting/sms-status/didforsale" }),
+    ...(media.length && { media_urls: media })
   });
   const reference = identifier(data.referenceid);
   const smsId = identifier(data.sms_id);
@@ -66,4 +75,4 @@ async function send(auth, from, to, text) {
   return { sid: reference || smsId, didforsale_reference: reference, didforsale_sms_id: smsId };
 }
 
-module.exports = { credentials, inventory, normalize, send, identifier };
+module.exports = { credentials, inventory, normalize, send, identifier, detail };

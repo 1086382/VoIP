@@ -7,6 +7,9 @@ module.exports = app => {
     router.post("/get-number", auth, setting.getNumber);
     router.post("/get-setting",auth, setting.getSetting);
     router.post("/telnyx-signing-key", auth, setting.saveTelnyxSigningKey);
+    const { callback } = require("../helper/didforsale-events");
+    router.post("/receive-sms/didforsale", callback(false));
+    router.post("/sms-status/didforsale", callback(true));
     router.post("/receive-sms/:type", setting.receiveSms); 
     router.post("/sms-status/:type", setting.smsStatus); 
     router.post("/delete-key",auth, setting.deleteKey); 

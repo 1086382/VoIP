@@ -360,7 +360,8 @@
         </div>
         <div v-if="selected === 'didforsale'" class="card form-group mt-4 overflow-visible-card">
           <div class="card-body">
-            <p>Outbound SMS only. Incoming messages, delivery reports, attachments and calling are unavailable.</p>
+            <p>SMS and image MMS. Set SMS forwarding in DIDForSale to this URL. Delivery reports are requested automatically.</p>
+            <code class="text-break">{{ baseurl || siteOrigin }}/api/setting/receive-sms/didforsale</code><p>Calling is unavailable.</p>
             <p v-if="showDelete">Configured for {{ user.number }}. Leave both fields blank to keep your credentials.</p>
             <label class="form-label" for="dfs-key">DIDForSale API key</label>
             <input id="dfs-key" class="form-control mb-3" type="password" autocomplete="new-password"
@@ -435,6 +436,7 @@ export default {
       messageListLoader: true,
       numbers: [],
       contactRequest: 0,
+      siteOrigin: window.location.origin,
       baseurl: "",
       userdata: null,
       access_token: null,

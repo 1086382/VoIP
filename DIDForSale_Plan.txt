@@ -1,3 +1,10 @@
+Current implementation update | 13 December 2026
+------------------------------------------------
+The local follow-up enables incoming SMS, delivery and image MMS with
+authenticated verification by reference. See LOCAL-V2.md for current setup
+and PROJECT_STATUS.md for tests and limitations. Earlier sections are
+historical. Change forwarding only after the new code is deployed.
+
 Phase 2 update | 13 December 2026
 ---------------------------------
 The owner approved staged work and confirmed there are no Twilio accounts.

@@ -87,9 +87,9 @@ async function main() {
   const input = {setting: setting.insertedId, telnyx_public_key: signingKey};
   const auth = {token: login.token};
   await expect(await post('setting/get-number', {type: 'didforsale'}), 401);
-  for (const type of ['twilio', 'didforsale']) {
-    await expect(await post('setting/receive-sms/' + type, {}), 404);
-    await expect(await post('setting/sms-status/' + type, {}), 404);
+  for (const [type, code] of [['twilio', 404], ['didforsale', 400]]) {
+    await expect(await post('setting/receive-sms/' + type, {}), code);
+    await expect(await post('setting/sms-status/' + type, {}), code);
   }
   for (const route of ['create', 'save/setting']) {
     await expect(await post('email/' + route, {}, auth), 404);

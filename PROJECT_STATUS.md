@@ -3,6 +3,13 @@
 Updated December 13, 2026. Historical references to other workspace files are relative to `/home/codex` unless linked to a file in this checkout.
 
 
+## December 13, 2026 — DIDForSale inbound, delivery and image MMS
+
+- Resume on `feature/didforsale-sms` in `VoIP/VoIP-v2-app-cleanup`. Started clean at 6e9ccf8 matching the previously pushed fork branch. Owner confirmed live profile setup and outbound texts on the earlier build. Running SHA unverified. This follow-up is local only. No push, deployment, live carrier access or configuration changes.
+- [Current setup and limitations](LOCAL-V2.md#didforsale-sms-delivery-reports-and-image-mms) supersede earlier outbound-only notes. Added explicit JSON receive and status routes. No provider signature specification found. Treat callbacks as hints and verify individual references via fixed-host, authenticated DIDForSale V4 SMS/detail before accepting data. Reject mismatches and unverified attachment URLs. No polling, message logging or account-wide records. Duplicate upserts and terminal state guards protect stored events. Socket.IO refreshes the account's conversation. SingleSend requests receipts and accepts owner-scoped uploads. No new dependencies or migrations.
+- Node 22 Vite build passed with existing chunk advisory. All 10 frontend and 7 backend tests passed. Fresh loopback MongoDB 8.0.40 tests covered mocked inbound and outbound SMS/MMS, duplicate callbacks, wrong content, status transitions, media ownership, contacts, signed Telnyx inbound/status and mocked Telnyx sends. Temporary Chromium with mocked carrier, real local HTTP and sockets verified profile setup, attachment upload, Submitted to delivered, altered callback rejection and incoming text/image display. No live verification of these changes.
+- Next after separately approved push and deployment, check the SMS forwarding URL and confirm that authenticated detail supports inbound records, timing, terminal statuses and MMS URLs. The public detail example is outbound and lacks media. Media hosts outside didforsale.com remain unsupported. Retry policy and provider size limits are unconfirmed. Obtain separate permission for live tests.
+
 ## December 13, 2026 — DIDForSale outbound SMS and offline callback tests
 
 - Resume in `VoIP/VoIP-v2-app-cleanup` on `feature/didforsale-sms`, branched from `repair/app-cleanup` at d944223 after Phase 1. The owner approved staged work and confirmed no Twilio accounts. No push, merge, deployment, live service credentials, portal changes or carrier traffic.
